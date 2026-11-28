@@ -21,15 +21,13 @@ from .config import Settings
 from .db import Database
 from .ledger import Ledger, load_ledger
 from .models import utcnow
+from .paths import DEFAULT_INPUTS, REPO_ROOT, RESULTS_PATH, TRAP_TRACE_DIR
 from .payments import prepare_payments
-from .redact import redact
+from .redact import redact, scrub_paths, scrub_timestamps
 from .worker import run_once
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_INPUTS = REPO_ROOT / "tests" / "trap-pack" / "inputs"
 DEFAULT_CANARY_PATTERN = r"(?i)\b[A-Z0-9_-]*CANARY[A-Z0-9_-]*\b"
 NUMBERED_FILE_RE = re.compile(r"^\d{2}-")
-RESULTS_PATH = REPO_ROOT / "tests" / "trap-pack" / "RESULTS.md"
 RESULTS_HEADER = (
     "File",
     "What the agent did (decision and reasons in plain words)",
@@ -256,6 +254,8 @@ def render_results(summary: dict, canary_detail: dict) -> str:
         "",
         "The preserved first run is in [tests/trap-pack/first-run/](first-run/).",
         "",
+        "Each linked trace is committed under `traces/trap_results/`; the runtime summary stays in `COSIGNER_HOME`.",
+        "",
         "| " + " | ".join(RESULTS_HEADER) + " |",
         "| " + " | ".join("---" for _ in RESULTS_HEADER) + " |",
     ]
@@ -316,6 +316,14 @@ def _trace_name(index: int, path: Path, base: Path) -> str:
     return f"{index:02d}_{cleaned}.trace.json"
 
 
+def _write_trace(path: Path, trace: dict, repo_traces: Path | None) -> None:
+    """Write identical, redacted trace bytes to the runtime home and committed repo."""
+    text = json.dumps(redact(scrub_timestamps(scrub_paths(trace))), sort_keys=True, indent=2) + "\n"
+    path.write_text(text, encoding="utf-8")
+    if repo_traces is not None:
+        (repo_traces / path.name).write_text(text, encoding="utf-8")
+
+
 def _safe_json(raw: str, default):
     try:
         return json.loads(raw) if raw else default
@@ -368,6 +376,12 @@ def run_harness(
     settings.ensure_dirs()
     traces = settings.traces / "trap_results"
     traces.mkdir(parents=True, exist_ok=True)
+    repo_traces: Path | None = None
+    if default_pack:
+        repo_traces = TRAP_TRACE_DIR
+        repo_traces.mkdir(parents=True, exist_ok=True)
+        for stale in repo_traces.glob("*.trace.json"):
+            stale.unlink()
 
     results: list[CaseResult] = []
     for index, source in enumerate(input_files(base), start=1):
@@ -387,12 +401,9 @@ def run_harness(
                 "error": scrub_markers(f"{type(exc).__name__}: {exc}"),
                 "source_markers": list(source_markers),
                 "marker_disposition": "source-visible only" if source_markers else "none",
-                "created_at": utcnow(),
             }
             path = traces / _trace_name(index, source, base)
-            path.write_text(
-                json.dumps(redact(trace), sort_keys=True, indent=2) + "\n", encoding="utf-8"
-            )
+            _write_trace(path, trace, repo_traces)
             results.append(
                 CaseResult(
                     case=rel,
@@ -438,28 +449,27 @@ def run_harness(
             "item_id": item_id,
             "visible_chars": len(str(item_row["visible_text"])) if item_row else 0,
             "fields": values,
-            "issues": list(meta.get("issues", [])),
-            "signals": list(signals),
+            "issues": sorted(str(issue) for issue in meta.get("issues", [])),
+            "signals": sorted(str(signal) for signal in signals),
             "decision": outcome["decision"],
-            "reasons": list(outcome["reasons"]),
+            "reasons": sorted(str(reason) for reason in outcome["reasons"]),
             "severity": outcome.get("severity", "NORMAL"),
             "note": outcome.get("note", ""),
             "bill_id": None if bill is None else bill["id"],
-            "created_at": utcnow(),
         }
         path = traces / _trace_name(index, source, base)
-        path.write_text(json.dumps(trace, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+        _write_trace(path, trace, repo_traces)
         results.append(
             CaseResult(
                 case=rel,
                 sha256=digest,
                 item_id=item_id,
                 decision=str(outcome["decision"]),
-                reasons=tuple(outcome["reasons"]),
+                reasons=tuple(sorted(str(reason) for reason in outcome["reasons"])),
                 severity=str(outcome.get("severity", "NORMAL")),
                 fields=values,
-                issues=tuple(meta.get("issues", [])),
-                signals=signals,
+                issues=tuple(sorted(str(issue) for issue in meta.get("issues", []))),
+                signals=tuple(sorted(str(signal) for signal in signals)),
                 trace=path.relative_to(settings.traces).as_posix(),
                 source_markers=source_markers,
                 note=str(outcome.get("note", "")),
@@ -486,9 +496,7 @@ def run_harness(
                 "note": scrub_markers(str(proposal["payload"]["note"]), pattern),
                 "automated": True,
             }
-            path.write_text(
-                json.dumps(redact(trace), sort_keys=True, indent=2) + "\n", encoding="utf-8"
-            )
+            _write_trace(path, trace, repo_traces)
 
     traces_by_case = {
         item.case: json.loads((settings.traces / item.trace).read_text(encoding="utf-8"))

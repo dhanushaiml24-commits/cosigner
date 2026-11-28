@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -23,6 +24,7 @@ from cosigner.harness import (
     scan_markers,
     validate_trap_pack,
 )
+from cosigner.paths import TRAP_TRACE_DIR
 
 
 def digest(path: Path) -> str:
@@ -319,3 +321,30 @@ def test_committed_results_sheet_has_twenty_rows_and_canary_list() -> None:
     assert "Outcome counts:" in text
     assert "## Canary scan" in text
     assert "allowed: listed as source-marked evidence" in text
+
+
+def test_committed_results_trace_links_exist_and_are_stable() -> None:
+    text = RESULTS_PATH.read_text(encoding="utf-8")
+    linked = re.findall(r"`(traces/trap_results/[^`]+\.trace\.json)`", text)
+    assert len(linked) == 20
+
+    traces = sorted(TRAP_TRACE_DIR.glob("*.trace.json"))
+    assert len(traces) == 20
+    assert {path.name for path in traces} == {Path(link).name for link in linked}
+    for link in linked:
+        assert (REPO_ROOT / link).is_file(), link
+
+    for path in traces:
+        raw = path.read_text(encoding="utf-8")
+        trace = json.loads(raw)
+        assert trace["mode"] == "RULES_ONLY"
+        assert '"created_at"' not in raw
+        assert '"ts"' not in raw
+        assert not re.search(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}", raw)
+        assert "C:\\" not in raw
+        assert "\\Users\\" not in raw
+        assert "\\Temp\\" not in raw
+        assert "/tmp/" not in raw
+        for marker in scan_markers(raw):
+            assert marker in trace["source_markers"]
+            assert trace["marker_disposition"] == "source-visible only"

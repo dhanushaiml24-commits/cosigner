@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import subprocess
 
 import pytest
@@ -84,10 +85,16 @@ def test_readme_documents_real_cli_commands() -> None:
         "trap-pack",
         "demo",
         "serve",
+        "traps",
     )
     for command in commands:
         assert command in help_text
         assert command in readme
+    subparsers = next(
+        action for action in parser._actions if isinstance(action, argparse._SubParsersAction)
+    )
+    assert "--repo" in subparsers.choices["audit-export"].format_help()
+    assert "audit-export --repo" in readme
 
 
 def test_repository_does_not_track_runtime_data_or_secrets() -> None:

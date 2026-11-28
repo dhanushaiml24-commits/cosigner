@@ -67,6 +67,30 @@ def test_audit_export_cli_writes_audit_jsonl(settings, db, key) -> None:
     assert all(json.loads(line)["mode"] == "RULES_ONLY" for line in raw.splitlines())
 
 
+def test_repo_audit_export_is_redacted_and_deterministic(
+    settings, db, key, tmp_path: Path
+) -> None:
+    add_event(db, key, settings, "TEST_REPO_EXPORT", "repo", {
+        "api_key": "sk-1234567890abcdefgh",
+        "source": r"C:\Users\operator\AppData\Local\Temp\cosigner-home",
+    })
+
+    target = tmp_path / "committed-audit.jsonl"
+    path, rows = export_jsonl(settings, db, target)
+
+    assert path == target
+    assert rows >= 2
+    raw = target.read_text(encoding="utf-8")
+    assert "sk-1234567890abcdefgh" not in raw
+    assert "C:\\Users\\" not in raw
+    assert '"ts"' not in raw
+    assert '"hmac"' not in raw
+    assert "2026-" not in raw
+    records = [json.loads(line) for line in raw.splitlines()]
+    assert all(record["mode"] == "RULES_ONLY" for record in records)
+    assert any(record["payload"].get("api_key") == "[REDACTED]" for record in records)
+
+
 def test_one_byte_change_fails_verify_audit_and_blocks_export(settings, db, key) -> None:
     seq = add_event(db, key, settings, "TEST_TAMPER", "one-byte", {"marker": "AAAA"})
     assert verify_chain(settings.db_path, settings.key_path).ok

@@ -31,6 +31,7 @@ NEXT: all checkpoints complete
 - [x] T8 Trap Pack run into the repo with RESULTS.md and canary/secret checks
 - [x] T9 Ledger re-import upsert, inactive payees and approval invalidation
 - [x] T10 Docs, demo, audit export and final checks
+- [x] T11 Commit deterministic Trap Pack traces and redacted demo audit export
 
 NEXT: all checkpoints complete
 

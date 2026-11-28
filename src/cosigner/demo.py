@@ -19,6 +19,7 @@ from .gateway import ToolGateway
 from .kill import halt_now, resume
 from .ledger import import_ledger
 from .models import ControlState, Decision, PaymentState, utcnow
+from .paths import REPO_ROOT
 from .payments import (
     PaymentError,
     authorize_payment,
@@ -33,7 +34,6 @@ from .sandbox import SETTLED, LocalSandbox
 from .state import apply_transition
 from .worker import run_once
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
 CASES = REPO_ROOT / "fixtures" / "cases"
 LEDGER = REPO_ROOT / "fixtures" / "ledger.csv"
 DEMO_NOTE = "AUTOMATED DRAFT - LOCAL SANDBOX ONLY"

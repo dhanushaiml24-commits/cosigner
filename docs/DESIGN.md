@@ -55,9 +55,14 @@ state transition writes its transition row and audit event in the same `BEGIN IM
 transaction. `cas_transition` refuses unexpected states.
 
 Approval tokens are HMAC-derived from the audit key over idempotency key, payload digest, and
-expiry. Only the digest is stored. The sandbox transaction file and all traces live under
+expiry. Only the digest is stored. The sandbox transaction file and runtime traces live under
 `COSIGNER_HOME`, never in the repository. `audit-export` verifies the chain first, then writes
 mode-labeled JSONL to `COSIGNER_HOME/traces/audit.jsonl` and refuses to export a dirty chain.
+`audit-export --repo` writes a deterministic redacted view to `traces/audit.jsonl`; key-bound
+hash metadata stays in the runtime export and database. The evaluation harness is the exception:
+it writes committed evidence to repository-root `traces/trap_results/` and regenerates
+`tests/trap-pack/RESULTS.md`. Paths are resolved from the installed package, not the current
+directory.
 
 ## State machines
 

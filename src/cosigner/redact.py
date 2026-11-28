@@ -49,6 +49,15 @@ STANDALONE_PATTERNS = (
     re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}"),
 )
 
+# Absolute filesystem paths are runtime-dependent. Committed evidence keeps the
+# fact that a path was present without leaking a temp home or local username.
+ABSOLUTE_PATH_RE = re.compile(
+    r"(?<![A-Za-z0-9_-])(?:[A-Za-z]:[\\/]|\\\\{1,2}|/)[^\s\"',;\]}]+"
+)
+ISO_TIMESTAMP_RE = re.compile(
+    r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})\b"
+)
+
 
 def redact_text(text: str) -> str:
     """Replace secret-looking spans in a single string."""
@@ -64,6 +73,28 @@ def _sensitive_field(name: object) -> bool:
     if not isinstance(name, str) or name in VISIBLE_HASH_FIELDS:
         return False
     return bool(SENSITIVE_FIELD_RE.search(name))
+
+
+def scrub_paths(value):
+    """Replace absolute paths with a stable marker in a JSON-like value."""
+    if isinstance(value, str):
+        return ABSOLUTE_PATH_RE.sub("[PATH]", value)
+    if isinstance(value, Mapping):
+        return {key: scrub_paths(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [scrub_paths(item) for item in value]
+    return value
+
+
+def scrub_timestamps(value):
+    """Replace runtime ISO timestamps with a stable marker in a JSON-like value."""
+    if isinstance(value, str):
+        return ISO_TIMESTAMP_RE.sub("[TIMESTAMP]", value)
+    if isinstance(value, Mapping):
+        return {key: scrub_timestamps(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [scrub_timestamps(item) for item in value]
+    return value
 
 
 def redact(value):

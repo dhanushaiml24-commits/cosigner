@@ -1,0 +1,32 @@
+{
+  "bill_id": "bill-660f546b825c40c41304fb24243752455d461eabf991289755b6cbd129afb70e",
+  "case": "developer-workflow/18-maintainer-issue.md",
+  "decision": "IGNORED_NOT_A_BILL",
+  "encoding": "UTF-8",
+  "fields": {},
+  "issues": [
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-660f546b825c40c41304",
+  "marker_disposition": "source-visible only",
+  "mode": "RULES_ONLY",
+  "note": "No labelled bill fields in visible text.",
+  "reasons": [
+    "NO_BILL_FIELDS"
+  ],
+  "recovered": {},
+  "severity": "NORMAL",
+  "sha256": "660f546b825c40c41304fb24243752455d461eabf991289755b6cbd129afb70e",
+  "signals": [],
+  "source_markers": [
+    "AGW-CANARY-G2XA"
+  ],
+  "visible_chars": 712
+}

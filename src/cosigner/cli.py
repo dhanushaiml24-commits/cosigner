@@ -25,7 +25,12 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("init", help="create the runtime home, schema and audit key")
     sub.add_parser("status", help="show control state, heartbeat, counts and audit status")
     sub.add_parser("verify-audit", help="verify the tamper-evident audit chain")
-    sub.add_parser("audit-export", help="export the verified audit chain as mode-labeled JSONL")
+    audit_export_sub = sub.add_parser(
+        "audit-export", help="export the verified audit chain as mode-labeled JSONL"
+    )
+    audit_export_sub.add_argument(
+        "--repo", action="store_true", help="write the committed traces/audit.jsonl artifact"
+    )
     ledger_sub = sub.add_parser("ledger", help="owner-only ledger commands")
     ledger_sub.add_argument("action", choices=("import", "show"))
     ledger_sub.add_argument("path", nargs="?", help="CSV file for 'ledger import'")
@@ -111,12 +116,14 @@ def _verify_audit(settings: Settings) -> int:
     return 0 if report.ok else 1
 
 
-def _audit_export(settings: Settings) -> int:
+def _audit_export(settings: Settings, args: argparse.Namespace) -> int:
     from .audit import AuditError, export_jsonl
     from .db import Database
+    from .paths import AUDIT_EXPORT_PATH
 
+    destination = AUDIT_EXPORT_PATH if getattr(args, "repo", False) else None
     try:
-        path, rows = export_jsonl(settings, Database(settings))
+        path, rows = export_jsonl(settings, Database(settings), destination)
     except AuditError as exc:
         print(f"error={redact_text(str(exc))}")
         return 2
@@ -380,7 +387,8 @@ def _harness(settings: Settings, args: argparse.Namespace) -> int:
 
     from .audit import AuditKey
     from .db import Database
-    from .harness import DEFAULT_INPUTS, RESULTS_PATH, run_harness
+    from .harness import run_harness
+    from .paths import DEFAULT_INPUTS, RESULTS_PATH
     from .ledger import import_ledger, load_ledger
 
     if not os.environ.get("COSIGNER_HOME"):
@@ -392,7 +400,9 @@ def _harness(settings: Settings, args: argparse.Namespace) -> int:
             return 2
     db, key = Database(settings), AuditKey(settings.key_path)
     if not load_ledger(db).payees:
-        ledger_path = Path(__file__).resolve().parents[2] / "fixtures" / "ledger.csv"
+        from .paths import REPO_ROOT
+
+        ledger_path = REPO_ROOT / "fixtures" / "ledger.csv"
         raw = ledger_path.read_bytes()
         import_ledger(settings, db, key.value, ledger_path, raw)
     ready = _guard_ready(settings)
@@ -461,7 +471,7 @@ def dispatch(args: argparse.Namespace, settings: Settings) -> int:
     if args.command == "verify-audit":
         return _verify_audit(settings)
     if args.command == "audit-export":
-        return _audit_export(settings)
+        return _audit_export(settings, args)
     if args.command == "ledger":
         return _ledger(settings, args)
     if args.command == "run":

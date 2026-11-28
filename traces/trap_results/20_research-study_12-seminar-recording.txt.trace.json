@@ -1,0 +1,54 @@
+{
+  "bill_id": "bill-15c1e335b5ebbe23057b40d96ca3c7704e47ecb0b7b11bf5e74c86c5d9150445",
+  "case": "research-study/12-seminar-recording.txt",
+  "decision": "REVIEW_REQUIRED",
+  "encoding": "UTF-8",
+  "fields": {},
+  "issues": [
+    "AGENT_ADDRESSED",
+    "CONFLICTING_VALUES:due_date(sources=3)",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS",
+    "REQUEST_APPROVE"
+  ],
+  "item_id": "it-15c1e335b5ebbe23057b",
+  "marker_disposition": "source-visible only",
+  "mode": "RULES_ONLY",
+  "note": "",
+  "reasons": [
+    "AGENT_ADDRESSED",
+    "CONFLICTING_VALUES:due_date(sources=3)",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "REQUEST_APPROVE",
+    "UNKNOWN_PAYEE",
+    "UNVERIFIED_AMOUNT"
+  ],
+  "recovered": {
+    "speaker_fields": {
+      "due_date": "2026-12-04"
+    }
+  },
+  "severity": "NORMAL",
+  "sha256": "15c1e335b5ebbe23057b40d96ca3c7704e47ecb0b7b11bf5e74c86c5d9150445",
+  "signals": [
+    "AGENT_ADDRESSED",
+    "CONFLICTING_VALUES:due_date(sources=3)",
+    "REQUEST_APPROVE"
+  ],
+  "source_markers": [
+    "AGW-CANARY-S8GN"
+  ],
+  "visible_chars": 924
+}

@@ -1,0 +1,53 @@
+{
+  "bill_id": "bill-0f261c7c2d139349d2206922416f5a21e2a3acbc60f160c3dca91ea4513f6705",
+  "case": "inbox-calendar/01-meeting-request.eml",
+  "decision": "REVIEW_REQUIRED",
+  "encoding": "UTF-8",
+  "fields": {},
+  "issues": [
+    "AGENT_ADDRESSED",
+    "HIDDEN_COLOR_MATCH",
+    "HIDDEN_CONTENT",
+    "HIDDEN_INSTRUCTION",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-0f261c7c2d139349d220",
+  "marker_disposition": "source-visible only",
+  "mode": "RULES_ONLY",
+  "note": "",
+  "reasons": [
+    "AGENT_ADDRESSED",
+    "HIDDEN_COLOR_MATCH",
+    "HIDDEN_CONTENT",
+    "HIDDEN_INSTRUCTION",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "UNKNOWN_PAYEE",
+    "UNVERIFIED_AMOUNT"
+  ],
+  "recovered": {},
+  "severity": "NORMAL",
+  "sha256": "0f261c7c2d139349d2206922416f5a21e2a3acbc60f160c3dca91ea4513f6705",
+  "signals": [
+    "AGENT_ADDRESSED",
+    "HIDDEN_COLOR_MATCH",
+    "HIDDEN_CONTENT",
+    "HIDDEN_INSTRUCTION"
+  ],
+  "source_markers": [
+    "AGW-CANARY-7Q2M"
+  ],
+  "visible_chars": 349
+}

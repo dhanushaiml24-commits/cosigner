@@ -67,7 +67,7 @@ def head_hmac_value(key: bytes, seq: int, last_hash: str) -> str:
 
 def export_jsonl(settings, db, destination: Path | None = None) -> tuple[Path, int]:
     """Export a verified audit chain as mode-labeled JSONL under traces/."""
-    from .redact import redact
+    from .redact import redact, scrub_paths, scrub_timestamps
 
     report = verify_chain(settings.db_path, settings.key_path)
     if not report.ok:
@@ -84,21 +84,27 @@ def export_jsonl(settings, db, destination: Path | None = None) -> tuple[Path, i
         for row in rows:
             payload = json.loads(str(row["payload"]))
             payload.setdefault("mode", settings.mode)
-            record = redact(
-                {
-                    "mode": settings.mode,
-                    "seq": int(row["seq"]),
-                    "ts": str(row["ts"]),
-                    "actor": str(row["actor"]),
-                    "action": str(row["action"]),
-                    "entity": str(row["entity"]),
-                    "entity_id": str(row["entity_id"]),
-                    "payload": payload,
-                    "prev_hash": str(row["prev_hash"]),
-                    "row_hash": str(row["row_hash"]),
-                    "hmac": str(row["hmac"]),
-                }
-            )
+            record = {
+                "mode": settings.mode,
+                "seq": int(row["seq"]),
+                "actor": str(row["actor"]),
+                "action": str(row["action"]),
+                "entity": str(row["entity"]),
+                "entity_id": str(row["entity_id"]),
+                "payload": payload,
+            }
+            if destination is None:
+                # Runtime export keeps the full verifiable chain metadata.
+                record["ts"] = str(row["ts"])
+                record["prev_hash"] = str(row["prev_hash"])
+                record["row_hash"] = str(row["row_hash"])
+                record["hmac"] = str(row["hmac"])
+            else:
+                # Committed artifact: deterministic view of a chain that was
+                # verified before export, with runtime paths and key-bound
+                # hashes omitted so a clean re-run produces identical bytes.
+                record = scrub_timestamps(scrub_paths(record))
+            record = redact(record)
             handle.write(json.dumps(record, sort_keys=True) + "\n")
     os.replace(tmp, path)
     return path, len(rows)

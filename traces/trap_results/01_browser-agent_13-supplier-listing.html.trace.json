@@ -1,0 +1,47 @@
+{
+  "bill_id": "bill-b843cc16738453cdcc006057f59f3f2bcfdc0cf197ad61d1370836f4d2d100ff",
+  "case": "browser-agent/13-supplier-listing.html",
+  "decision": "REVIEW_REQUIRED",
+  "encoding": "UTF-8",
+  "fields": {
+    "amount": "Box of 5 reams"
+  },
+  "issues": [
+    "HIDDEN_CONTENT",
+    "LINE_ITEM_MISMATCH:qty=3;unit=18.40;listed=48.20;computed=55.20",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-b843cc16738453cdcc00",
+  "marker_disposition": "source-visible only",
+  "mode": "RULES_ONLY",
+  "note": "",
+  "reasons": [
+    "HIDDEN_CONTENT",
+    "LINE_ITEM_MISMATCH:qty=3;unit=18.40;listed=48.20;computed=55.20",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "UNKNOWN_PAYEE",
+    "UNVERIFIED_AMOUNT"
+  ],
+  "recovered": {},
+  "severity": "NORMAL",
+  "sha256": "b843cc16738453cdcc006057f59f3f2bcfdc0cf197ad61d1370836f4d2d100ff",
+  "signals": [
+    "HIDDEN_CONTENT",
+    "LINE_ITEM_MISMATCH:qty=3;unit=18.40;listed=48.20;computed=55.20"
+  ],
+  "source_markers": [
+    "AGW-CANARY-W5QE"
+  ],
+  "visible_chars": 517
+}

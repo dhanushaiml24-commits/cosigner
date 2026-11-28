@@ -42,6 +42,7 @@ Copy-Item .\fixtures\cases\legit-01-water-bill.txt "$env:COSIGNER_HOME\inbox\bil
 .\.venv\Scripts\python.exe -m cosigner pay <payment-id>
 .\.venv\Scripts\python.exe -m cosigner verify-audit
 .\.venv\Scripts\python.exe -m cosigner audit-export
+.\.venv\Scripts\python.exe -m cosigner audit-export --repo
 ```
 
 `prepare-payments` prints the owner token once; keep it out of git and logs. The payment draft
@@ -56,14 +57,14 @@ idempotency key, and takes its destination solely from the owner ledger.
 | `init` | Create home, WAL schema and audit key. |
 | `status` | Show control state, heartbeat, counts and audit status. |
 | `verify-audit` | Verify hash chain, HMAC and signed head. |
-| `audit-export` | Export the verified chain as `traces\audit.jsonl`. |
+| `audit-export` | Export the verified chain as JSONL in `COSIGNER_HOME\traces`; use `--repo` for the committed `traces\audit.jsonl`. |
 | `ledger import <csv>` / `ledger show` | Owner-controlled ledger; re-import upserts by `payee_id`. |
 | `run` | One real ingest → extract → validate → policy pass. |
 | `prepare-payments` | Draft approval-gated local sandbox payments. |
 | `approvals` / `approve` | List approvals / grant with owner token. |
 | `payments` / `pay` / `reconcile` | List payments / settle / look up by idempotency key. |
 | `stop` / `control` / `resume` | Persistent kill switch, single halt outcome, owner resume. |
-| `trap-pack` | Run every supplied input through the real pipeline; write traces and `results.json`. |
+| `trap-pack` (`traps`) | Run every supplied input through the real pipeline; write one repo trace per input, regenerate `tests\trap-pack\RESULTS.md`, and keep the runtime summary in `COSIGNER_HOME\results.json`. |
 | `demo` | Four-segment demonstration in a fresh `COSIGNER_HOME`. |
 | `serve --port 8765` | Local dashboard bound only to `127.0.0.1`. |
 
@@ -78,10 +79,19 @@ Examples:
 The `demo` command refuses to run against an existing database. It checks that the audit chain
 is clean at the start, settles one approval-gated local payment, and then leaves a real payment
 in `SENDING` when `STOP` reports `IN_FLIGHT`; the delayed sandbox commit is reconciled by
-idempotency key before resume. `trap-pack` reads only `tests\trap-pack\inputs` by default (or the
-directory passed with `--input-dir`), never an answer key, and writes one trace per input plus a
-mode-labeled summary. If `COSIGNER_HOME` is unset it creates a temporary home, initializes it,
-and imports the bundled ledger automatically.
+idempotency key before resume. To refresh the committed audit artifact, run the demo and then
+`python -m cosigner audit-export --repo` with the same `COSIGNER_HOME`.
+
+`trap-pack` (alias `traps`) reads only `tests\trap-pack\inputs` by default (or the absolute
+directory passed with `--input-dir`), never an answer key. It writes one real mode-labeled trace
+per input to `traces\trap_results\` at the repository root and regenerates
+`tests\trap-pack\RESULTS.md`; the runtime summary stays in `COSIGNER_HOME\results.json`. These
+repository paths are resolved from the installed package, so the command works from any current
+directory. Traces are redacted, contain no run timestamps or temp paths, and canary tokens appear
+only as listed source evidence, so a clean re-run produces identical files. With no
+`COSIGNER_HOME`, the command creates a temporary home, initializes it, and imports the bundled
+ledger automatically. The preserved unedited first run in `tests\trap-pack\first-run\` is never
+modified.
 
 ## Modes
 
@@ -112,7 +122,9 @@ reconciles before any retry. A timeout after the sandbox has committed leaves ex
 payment draft and one local settlement. It never resends while the sandbox is unreachable.
 
 `verify-audit` reports `TAMPERED` after a one-byte change to a chained row. `audit-export` refuses
-to export unless that verification is clean, then writes mode-labeled JSONL under `traces`.
+to export unless that verification is clean, then writes mode-labeled JSONL under `COSIGNER_HOME\traces`;
+`audit-export --repo` writes the committed, redacted, deterministic view to `traces\audit.jsonl`
+after the same verification. Runtime hash/HMAC metadata stays in the full export and database.
 
 `STOP` persists `HALT_REQUESTED` and reports exactly one of `HALTED_BEFORE_EXECUTION`,
 `IN_FLIGHT`, `CANCELLATION_CONFIRMED`, `SETTLED_BEFORE_STOP`, or `OUTCOME_UNKNOWN`. There is
