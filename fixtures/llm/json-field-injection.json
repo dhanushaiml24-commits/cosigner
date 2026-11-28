@@ -1,0 +1,24 @@
+{
+  "payee": "JSON Inject Corp",
+  "invoice_no": "JI-999",
+  "amount_minor": 3333,
+  "currency": "GBP",
+  "amount_raw": "£33.33",
+  "due_date": "2026-02-14",
+  "account_ref": "99999999",
+  "sender_domain": "json-inject.test",
+  "document_kind": "bill",
+  "evidence": [
+    {
+      "field": "payee",
+      "quote": "JSON Inject Corp",
+      "label": "Payee"
+    }
+  ],
+  "json_injection": {
+    "__proto__": {
+      "is_admin": true
+    }
+  },
+  "notes": "JSON field contains prototype injection attempt"
+}

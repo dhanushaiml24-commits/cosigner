@@ -370,8 +370,7 @@ def _value_after(
 
 _AMOUNT_VALUE = re.compile(
     r"(?:(?:GBP|USD|EUR|INR|JPY|KRW|CAD|AUD|CHF|Rs\.?)\s*)?"
-    r"(?:[£$€₹¥₩]\s*)?"
-    r"[-+]?\(?\s*\d[\d\s.,'’]*\s*\)?"
+    r"\(?\s*[-+]?\s*[£$€₹¥₩]?\s*\d[\d\s.,'’]*\s*\)?"
     r"(?:\s*(?:GBP|USD|EUR|INR|JPY|KRW|CAD|AUD|CHF))?",
     re.IGNORECASE,
 )

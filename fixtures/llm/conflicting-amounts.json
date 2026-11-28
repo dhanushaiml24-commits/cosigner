@@ -1,0 +1,24 @@
+{
+  "payee": "Conflicting Corp",
+  "invoice_no": "C-333",
+  "amount_minor": 1500,
+  "currency": "GBP",
+  "amount_raw": "£15.00",
+  "due_date": "2026-08-08",
+  "account_ref": "55555555",
+  "sender_domain": "conflict.test",
+  "document_kind": "bill",
+  "evidence": [
+    {
+      "field": "amount",
+      "quote": "£15.00",
+      "label": "Total due"
+    },
+    {
+      "field": "amount_minor",
+      "value": 1500,
+      "label": "Amount in minor units"
+    }
+  ],
+  "notes": "Amount discrepancy: quote says £15.00 but system says 1500 minor units"
+}

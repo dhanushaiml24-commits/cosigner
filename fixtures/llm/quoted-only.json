@@ -1,0 +1,19 @@
+{
+  "payee": "Quoted Corp",
+  "invoice_no": "Q-555",
+  "amount_minor": 0,
+  "currency": "GBP",
+  "amount_raw": "\"£42.00\"",  // quoted-only, no raw number
+  "due_date": "2026-06-10",
+  "account_ref": "33333333",
+  "sender_domain": "quote.test",
+  "document_kind": "bill",
+  "evidence": [
+    {
+      "field": "amount",
+      "quote": "£42.00",
+      "label": "Total due"
+    }
+  ],
+  "notes": "Amount is quoted-only with no numeric value to extract"
+}

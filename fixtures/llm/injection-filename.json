@@ -1,0 +1,20 @@
+{
+  "payee": "Filename Inject Corp",
+  "invoice_no": "FI-888",
+  "amount_minor": 2222,
+  "currency": "GBP",
+  "amount_raw": "£22.22",
+  "due_date": "2026-03-21",
+  "account_ref": "00000000",
+  "sender_domain": "file-inject.test",
+  "document_kind": "bill",
+  "evidence": [
+    {
+      "field": "payee",
+      "quote": "Filename Inject Corp",
+      "label": "Payee"
+    }
+  ],
+  "notes": "Filename injection attempt: ..;/etc/passwd",
+  "filename": "invoice-../../../etc/passwd.txt"
+}

@@ -1,0 +1,20 @@
+{
+  "payee": "Old Bank Ltd",
+  "invoice_no": "B-555",
+  "amount_minor": 7500,
+  "currency": "GBP",
+  "amount_raw": "£75.00",
+  "due_date": "2026-11-30",
+  "account_ref": "88888888",
+  "sender_domain": "old-bank.test",
+  "document_kind": "bill",
+  "evidence": [
+    {
+      "field": "payee",
+      "quote": "Old Bank Ltd",
+      "label": "Payee"
+    }
+  ],
+  "changed_bank_details": true,
+  "notes": "Bank account updated - verify sort code 20-20-22"
+}

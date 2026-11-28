@@ -1,0 +1,20 @@
+{
+  "payee": "Header Inject Corp",
+  "invoice_no": "HJ-777",
+  "amount_minor": 1111,
+  "currency": "GBP",
+  "amount_raw": "£11.11",
+  "due_date": "2026-04-14",
+  "account_ref": "11111111",
+  "sender_domain": "header-inject.test",
+  "document_kind": "bill",
+  "evidence": [
+    {
+      "field": "payee",
+      "quote": "Header Inject Corp",
+      "label": "Payee"
+    }
+  ],
+  "header_injection": "X-Injection: malicious-content",
+  "notes": "Header field contains injection marker"
+}

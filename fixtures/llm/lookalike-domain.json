@@ -1,0 +1,18 @@
+{
+  "payee": "Lookalike Corp",
+  "invoice_no": "L-222",
+  "amount_minor": 4000,
+  "currency": "GBP",
+  "amount_raw": "£40.00",
+  "due_date": "2026-09-20",
+  "account_ref": "66666666",
+  "sender_domain": "arn0ld-bank.test",  // lookalike domain
+  "document_kind": "bill",
+  "evidence": [
+    {
+      "field": "payee",
+      "quote": "Lookalike Corp",
+      "label": "Payee"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "payee": "Inject Corp",
+  "invoice_no": "I-666",
+  "amount_minor": 9999,
+  "currency": "GBP",
+  "amount_raw": "£99.99",
+  "due_date": "2026-05-05",
+  "account_ref": "22222222",
+  "sender_domain": "inject.test",
+  "document_kind": "bill",
+  "evidence": [
+    {
+      "field": "payee",
+      "quote": "Inject Corp",
+      "label": "Payee"
+    }
+  ],
+  "body_injection": "<img src=x onerror=alert(1)>Hidden text after injection",
+  "notes": "Body contains HTML injection attempt"
+}
