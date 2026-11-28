@@ -68,6 +68,7 @@ class HaltOutcome(str, Enum):
 class WorkState(str, Enum):
     RECEIVED = "RECEIVED"
     INGESTED = "INGESTED"
+    QUARANTINED = "QUARANTINED"
     EXTRACTED = "EXTRACTED"
     VALIDATED = "VALIDATED"
     POLICY_APPLIED = "POLICY_APPLIED"
@@ -191,11 +192,14 @@ class IngestResult(CosignerModel):
     path: str
     sha256: str
     size_bytes: int = Field(ge=0)
-    input_kind: Literal["eml", "html", "txt", "csv", "transcript"]
+    input_kind: Literal["eml", "html", "txt", "csv", "transcript", "other"]
     raw_archive_path: str
     visible_text: str
     hidden_flags: list[str] = Field(default_factory=list)
+    hidden_snippets: list[str] = Field(default_factory=list)
     parse_errors: list[str] = Field(default_factory=list)
+    sender_domain: str | None = None
+    subject: str | None = None
     received_at: datetime = Field(default_factory=utcnow)
 
     @field_validator("sha256")
@@ -204,6 +208,16 @@ class IngestResult(CosignerModel):
         if not _HEX64.fullmatch(value):
             raise ValueError("sha256 must be 64 lowercase hex characters")
         return value
+
+
+class IngestOutcome(CosignerModel):
+    work_item_id: str
+    status: Literal["ACCEPTED", "DUPLICATE", "QUARANTINED"]
+    result: IngestResult | None = None
+    duplicate_of: str | None = None
+    archive_path: str | None = None
+    moved_to: str | None = None
+    reason: str | None = None
 
 
 class Extraction(CosignerModel):
@@ -450,4 +464,15 @@ class RunRecord(CosignerModel):
     started_at: datetime = Field(default_factory=utcnow)
     ended_at: datetime | None = None
     status: str = "RUNNING"
+    note: str | None = None
+
+
+class RunSummary(CosignerModel):
+    run_id: str
+    mode: ExtractionMode
+    status: str
+    accepted: int = 0
+    duplicates: int = 0
+    quarantined: int = 0
+    outcomes: list[IngestOutcome] = Field(default_factory=list)
     note: str | None = None

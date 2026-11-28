@@ -69,8 +69,8 @@ def test_later_step_commands_fail_closed_without_side_effects(
     assert main(["--home", str(home), "init"]) == 0
     capsys.readouterr()
 
-    assert main(["--home", str(home), "run"]) == 2
-    assert "not implemented in step 1" in capsys.readouterr().err
+    assert main(["--home", str(home), "run"]) == 0
+    assert "status=FINISHED" in capsys.readouterr().out
 
     assert main(["--home", str(home), "demo"]) == 2
     assert "not implemented in step 1" in capsys.readouterr().err

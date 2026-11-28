@@ -19,6 +19,7 @@ from .config import Settings
 from .control import ControlService, heartbeat_age_seconds, read_control
 from .db import Database
 from .models import utcnow
+from .worker import run_once
 
 
 class CliError(RuntimeError):
@@ -203,7 +204,26 @@ def _not_implemented(command: str, planned_step: int) -> int:
 
 
 def cmd_run(args: argparse.Namespace) -> int:
-    return _not_implemented("run", 2)
+    settings = _settings(args)
+    summary = run_once(settings)
+    if args.json:
+        _print_json(summary.model_dump(mode="json"))
+        return 0 if summary.status != "FAILED" else 1
+
+    print(f"run_id={summary.run_id}")
+    print(f"mode={summary.mode.value}")
+    print(f"status={summary.status}")
+    print(f"accepted={summary.accepted}")
+    print(f"duplicates={summary.duplicates}")
+    print(f"quarantined={summary.quarantined}")
+    for outcome in summary.outcomes:
+        print(
+            f"  {outcome.status} {outcome.work_item_id} "
+            f"reason={outcome.reason or '-'} moved={outcome.moved_to or '-'}"
+        )
+    if summary.note:
+        print(f"note={summary.note}")
+    return 0 if summary.status != "FAILED" else 1
 
 
 def cmd_demo(args: argparse.Namespace) -> int:
@@ -243,7 +263,8 @@ def build_parser() -> argparse.ArgumentParser:
     init = sub.add_parser("init", help="create COSIGNER_HOME, database and audit key")
     init.set_defaults(func=cmd_init)
 
-    run = sub.add_parser("run", help="process the watched inbox once (step 2+)")
+    run = sub.add_parser("run", help="process the watched inbox once")
+    run.add_argument("--json", action="store_true")
     run.set_defaults(func=cmd_run)
 
     demo = sub.add_parser("demo", help="run the scripted end-to-end demo (step 8)")
