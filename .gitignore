@@ -12,3 +12,4 @@ dist/
 .cosigner_demo_*
 *.tmp
 *.log
+*.key

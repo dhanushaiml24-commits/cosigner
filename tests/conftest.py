@@ -32,6 +32,22 @@ def home(settings: Settings) -> Path:
     return settings.home
 
 
+@pytest.fixture
+def key(settings: Settings):
+    from cosigner.audit import AuditKey
+
+    return AuditKey(settings.key_path, create=True)
+
+
+@pytest.fixture
+def db(settings: Settings, key):
+    from cosigner.db import Database
+
+    database = Database(settings)
+    database.initialize(key.value)
+    return database
+
+
 def clean_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     """Environment for subprocess tests: isolated home, no keys, importable package."""
     env = {key: value for key, value in os.environ.items() if key not in KEY_NAMES}
