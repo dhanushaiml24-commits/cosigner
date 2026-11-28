@@ -371,7 +371,22 @@ class _VisibleHTMLParser(HTMLParser):
         self.stack.append(frame)
         if frame.hidden:
             self.hidden_depth += 1
-        if tag in {"p", "div", "tr", "li", "br", "h1", "h2", "h3", "h4", "h5", "h6"}:
+        if tag in {
+            "p",
+            "div",
+            "tr",
+            "li",
+            "br",
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6",
+            "td",
+            "th",
+            "option",
+        }:
             if self.hidden_depth == 0:
                 self.visible_parts.append("\n")
 
@@ -401,7 +416,22 @@ class _VisibleHTMLParser(HTMLParser):
                 self.hidden_snippets.append(snippet)
             self.hidden_parts = []
             self._hidden_reason = None
-        if tag in {"p", "div", "tr", "li", "br", "h1", "h2", "h3", "h4", "h5", "h6"}:
+        if tag in {
+            "p",
+            "div",
+            "tr",
+            "li",
+            "br",
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6",
+            "td",
+            "th",
+            "option",
+        }:
             if self.hidden_depth == 0:
                 self.visible_parts.append("\n")
 

@@ -233,6 +233,17 @@ class Extraction(CosignerModel):
     signals: list[str] = Field(default_factory=list)
 
 
+class ExtractionBundle(CosignerModel):
+    rules: Extraction | None = None
+    llm: Extraction | None = None
+    chosen: Extraction | None = None
+    validation: ValidationResult
+    mode: ExtractionMode
+    degraded: bool = False
+    replay_fixture: str | None = None
+    llm_error: str | None = None
+
+
 class LedgerEntry(CosignerModel):
     """Owner-imported allow-list entry.  ``destination_id`` is a local sandbox
     token and is the *only* permitted source of a payment destination."""
@@ -474,5 +485,8 @@ class RunSummary(CosignerModel):
     accepted: int = 0
     duplicates: int = 0
     quarantined: int = 0
+    validated: int = 0
+    review_required: int = 0
+    failed: int = 0
     outcomes: list[IngestOutcome] = Field(default_factory=list)
     note: str | None = None

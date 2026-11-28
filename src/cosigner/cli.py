@@ -216,6 +216,9 @@ def cmd_run(args: argparse.Namespace) -> int:
     print(f"accepted={summary.accepted}")
     print(f"duplicates={summary.duplicates}")
     print(f"quarantined={summary.quarantined}")
+    print(f"validated={summary.validated}")
+    print(f"review_required={summary.review_required}")
+    print(f"failed={summary.failed}")
     for outcome in summary.outcomes:
         print(
             f"  {outcome.status} {outcome.work_item_id} "

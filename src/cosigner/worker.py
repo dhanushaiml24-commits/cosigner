@@ -13,6 +13,7 @@ from .audit import AuditLog
 from .config import Settings
 from .control import ControlService, read_control
 from .db import Database
+from .extract.service import ExtractionCounts, ExtractionService
 from .ingest import HaltedError, scan_inbox
 from .models import (
     ControlStatus,
@@ -85,6 +86,7 @@ def run_once(
     status = "FINISHED"
     note: str | None = None
     outcomes = []
+    counts = ExtractionCounts()
     try:
         outcomes = scan_inbox(
             db,
@@ -93,6 +95,13 @@ def run_once(
             run_id=run_id,
             mode=active_mode,
         )
+        counts = ExtractionService(
+            db,
+            audit,
+            settings,
+            run_id=run_id,
+            mode=active_mode,
+        ).process(outcomes)
     except HaltedError as exc:
         status = "HALTED"
         note = str(exc)
@@ -120,6 +129,9 @@ def run_once(
                     "accepted": accepted,
                     "duplicates": duplicates,
                     "quarantined": quarantined,
+                    "validated": counts.validated,
+                    "review_required": counts.review_required,
+                    "failed": counts.failed,
                     "note": note,
                 },
                 ts=ended,
@@ -132,6 +144,9 @@ def run_once(
         accepted=sum(1 for item in outcomes if item.status == "ACCEPTED"),
         duplicates=sum(1 for item in outcomes if item.status == "DUPLICATE"),
         quarantined=sum(1 for item in outcomes if item.status == "QUARANTINED"),
+        validated=counts.validated,
+        review_required=counts.review_required,
+        failed=counts.failed,
         outcomes=outcomes,
         note=note,
     )

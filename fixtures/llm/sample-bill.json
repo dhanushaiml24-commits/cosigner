@@ -1,0 +1,43 @@
+{
+  "payee": "Ashcombe Water",
+  "invoice_no": "W-2026-11",
+  "amount_minor": 9420,
+  "currency": "GBP",
+  "amount_raw": "£94.20",
+  "due_date": "2026-12-15",
+  "account_ref": "4410 2291",
+  "sender_domain": null,
+  "document_kind": "bill",
+  "evidence": [
+    {
+      "field": "payee",
+      "quote": "Ashcombe Water",
+      "label": "Supplier"
+    },
+    {
+      "field": "invoice_no",
+      "quote": "W-2026-11",
+      "label": "Bill ref"
+    },
+    {
+      "field": "amount",
+      "quote": "£94.20",
+      "label": "Total due"
+    },
+    {
+      "field": "currency",
+      "quote": "£",
+      "label": "Total due"
+    },
+    {
+      "field": "due_date",
+      "quote": "15 Dec 2026",
+      "label": "Pay by"
+    },
+    {
+      "field": "account",
+      "quote": "4410 2291",
+      "label": "Account"
+    }
+  ]
+}
