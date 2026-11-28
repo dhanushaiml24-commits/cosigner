@@ -46,6 +46,11 @@ AMOUNT_PATTERNS = [
     re.compile(r"^-?[0-9]+(?:\.[0-9]{1,2})?$"),
 ]
 CURRENCY_RE = re.compile(r"^[A-Za-z]{3}$")
+SYMBOL_CURRENCY = {"£": "GBP", "€": "EUR", "₹": "INR", "$": "USD", "¥": "JPY"}
+SYMBOL_AMOUNT_RE = re.compile(
+    r"^\s*([£€₹$¥])\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*$"
+)
+DOT_LEADERS_RE = re.compile(r"^[\s.:._]+")
 DOMAIN_RE = re.compile(r"^(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}$")
 EMAIL_RE = re.compile(r"^[^\s@]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}$")
 CONTEXT_WORDS = ("bill", "invoice", "payment", "pay ", "amount", "renewal", "due", "statement", "account")
@@ -56,9 +61,15 @@ class Extraction:
     values: dict[str, str] = field(default_factory=dict)
     conflicts: list[str] = field(default_factory=list)
     source: str = "rules"
+    evidence: dict[str, str] = field(default_factory=dict)
 
     def as_payload(self) -> dict:
-        return {"source": self.source, "values": self.values, "conflicts": self.conflicts}
+        return {
+            "source": self.source,
+            "values": self.values,
+            "conflicts": self.conflicts,
+            "evidence": self.evidence,
+        }
 
 
 @dataclass
@@ -83,7 +94,9 @@ class Validation:
 
 def _label_pattern(field_name: str) -> re.Pattern[str]:
     labels = "|".join(re.escape(label) for label in FIELD_LABELS[field_name])
-    return re.compile(rf"(?i)(?:^|\s)(?P<label>{labels})\s*[:#=]\s*(?P<value>[^\r\n|;]+)")
+    return re.compile(
+        rf"(?i)(?:^|\s)(?P<label>{labels})\s*(?:[:#=]|\.{{2,}})\s*(?P<value>[^\r\n|;]+)"
+    )
 
 
 def _candidate_lines(visible: str) -> list[str]:
@@ -117,6 +130,21 @@ def extract_rules(visible: str) -> Extraction:
             result.conflicts.append(name)
         if unique:
             result.values[name] = unique[0]
+            result.evidence[name] = unique[0]
+
+    raw_amount = result.values.get("amount", "")
+    cleaned = DOT_LEADERS_RE.sub("", raw_amount).strip()
+    symbol = SYMBOL_AMOUNT_RE.fullmatch(cleaned)
+    if symbol and "amount" not in result.conflicts:
+        code = SYMBOL_CURRENCY[symbol.group(1)]
+        result.values["amount"] = symbol.group(2)
+        result.evidence["amount"] = raw_amount
+        if "currency" not in result.values:
+            result.values["currency"] = code
+            result.evidence["currency"] = f"{symbol.group(1)}{symbol.group(2)}"
+    elif cleaned and cleaned != raw_amount and "amount" not in result.conflicts:
+        result.values["amount"] = cleaned
+        result.evidence["amount"] = raw_amount
     return result
 
 
@@ -193,8 +221,10 @@ def validate(
         if not value:
             issues.append(f"MISSING_{name.upper()}")
             continue
+        evidence = extraction.evidence.get(name, "")
         if not any(value == found for found in find_values(name, visible)):
-            issues.append(f"NOT_IN_VISIBLE_{name.upper()}")
+            if not evidence or evidence not in visible:
+                issues.append(f"NOT_IN_VISIBLE_{name.upper()}")
     if llm_values is not None:
         for name in REQUIRED_FIELDS:
             if llm_values.get(name) != values.get(name):

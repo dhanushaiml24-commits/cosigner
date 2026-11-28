@@ -47,11 +47,15 @@ def safe_filename(name: str, sha: str) -> str:
     return f"{stem}-{sha[:12]}"
 
 
-def _decode(raw: bytes) -> tuple[str, bool]:
+def _decode(raw: bytes) -> tuple[str, str, bool]:
+    """UTF-8 first, strict Windows-1252 fallback, never a crash on bad bytes."""
     try:
-        return raw.decode("utf-8"), False
+        return raw.decode("utf-8"), "UTF-8", False
     except UnicodeDecodeError:
-        return raw.decode("utf-8", errors="replace"), True
+        try:
+            return raw.decode("cp1252"), "WINDOWS-1252", True
+        except UnicodeDecodeError:
+            return raw.decode("utf-8", errors="replace"), "UTF-8_REPLACED", True
 
 
 def _parse_email(raw: bytes) -> tuple[DocumentText, dict]:
@@ -180,13 +184,14 @@ def _detect_kind(path: Path, text: str) -> str:
 
 def parse_document(path: Path, raw: bytes) -> tuple[str, str, list[str], dict]:
     """Return kind, sanitized visible text, signals and metadata."""
-    text, replaced = _decode(raw)
+    text, encoding, replaced = _decode(raw)
     doc = DocumentText()
-    meta: dict[str, str] = {}
+    meta: dict[str, str] = {"encoding": encoding}
     suffix = path.suffix.lower()
     if suffix == ".eml":
         try:
-            doc, meta = _parse_email(raw)
+            parsed_doc, parsed_meta = _parse_email(raw)
+            doc, meta = parsed_doc, {**parsed_meta, "encoding": encoding}
         except Exception:
             doc = DocumentText(visible=text)
             doc.add_signal("MALFORMED_EMAIL")
@@ -222,7 +227,9 @@ def parse_document(path: Path, raw: bytes) -> tuple[str, str, list[str], dict]:
         signals.append("HIDDEN_CONTENT")
     if doc.quoted.strip():
         signals.append("QUOTED_TEXT")
-    if replaced:
+    if encoding == "WINDOWS-1252":
+        signals.append("WINDOWS1252_FALLBACK")
+    if encoding == "UTF-8_REPLACED":
         signals.append("ENCODING_REPLACED")
     visible, text_signals = clean_text(doc.visible, example_roundup=example_roundup)
     signals.extend(text_signals)
@@ -282,7 +289,8 @@ def ingest_file(settings: Settings, db: Database, key: bytes, path: Path) -> Ing
             ),
         )
         _audit(key, settings, conn, "ITEM_REJECTED" if error else "ITEM_INGESTED", item_id,
-               {"sha256": sha, "size": size, "kind": kind, "signals": signals, "error": error})
+               {"sha256": sha, "size": size, "kind": kind, "signals": signals,
+                "encoding": meta.get("encoding", ""), "error": error})
         destination = (settings.quarantine if error else settings.processed) / archive_name
 
     # No database transaction is open during the filesystem move.

@@ -152,11 +152,13 @@ def run_harness(
             ).fetchone()
         finally:
             conn.close()
-        signals = tuple(json.loads(str(item_row["signals"])).get("codes", [])) if item_row else ()
+        item_signals = json.loads(str(item_row["signals"])) if item_row else {}
+        signals = tuple(item_signals.get("codes", []))
         trace = {
             "mode": settings.mode,
             "case": rel,
             "sha256": digest,
+            "encoding": item_signals.get("meta", {}).get("encoding", ""),
             "item_id": item_id,
             "visible_chars": len(str(item_row["visible_text"])) if item_row else 0,
             "fields": values,

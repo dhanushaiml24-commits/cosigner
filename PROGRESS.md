@@ -23,7 +23,7 @@ NEXT: all checkpoints complete
 - [x] T0 Preserve the first Trap Pack run unchanged
 - [x] T1 Hostile scan before any no-bill shortcut
 - [x] T2 Add IGNORED_NOT_A_BILL with audited NO_BILL_FIELDS and schema migration
-- [ ] T3 UTF-8/Windows-1252 decoding and broader amount parsing with encoding provenance
+- [x] T3 UTF-8/Windows-1252 decoding and broader amount parsing with encoding provenance
 - [ ] T4 Broader visible-label vocabulary and UNKNOWN_PAYEE details
 - [ ] T5 Arithmetic consistency checks with AMOUNT_MISMATCH
 - [ ] T6 Malformed structured input and conflicting-source reporting
@@ -32,7 +32,7 @@ NEXT: all checkpoints complete
 - [ ] T9 Ledger re-import upsert, inactive payees and approval invalidation
 - [ ] T10 Docs, demo, audit export and final checks
 
-NEXT: T3 UTF-8/Windows-1252 decoding and broader amount parsing with encoding provenance
+NEXT: T4 Broader visible-label vocabulary and UNKNOWN_PAYEE details
 
 ## NOTES
 
