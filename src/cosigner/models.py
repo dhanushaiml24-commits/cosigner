@@ -449,6 +449,7 @@ class HaltReport(CosignerModel):
     in_flight_payments: int = 0
     unknown_payments: int = 0
     settled_payments: int = 0
+    cancelled_payments: int = 0
 
 
 class BudgetLimits(CosignerModel):

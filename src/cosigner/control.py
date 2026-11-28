@@ -122,6 +122,10 @@ class ControlService:
             outcome = HaltOutcome.IN_FLIGHT
             final_status = ControlStatus.HALT_REQUESTED
             detail = "stop requested while an effect is in flight"
+        elif counts["cancelled_payments"]:
+            outcome = HaltOutcome.CANCELLATION_CONFIRMED
+            final_status = ControlStatus.HALTED
+            detail = "stop confirmed after in-flight payments were cancelled"
         elif counts["settled_payments"]:
             outcome = HaltOutcome.SETTLED_BEFORE_STOP
             final_status = ControlStatus.HALTED
@@ -168,7 +172,8 @@ class ControlService:
             " (SELECT COUNT(*) FROM effects WHERE state = 'UNKNOWN') AS unknown_effects,"
             " (SELECT COUNT(*) FROM payment_intents WHERE state = 'SUBMITTED') AS in_flight_payments,"
             " (SELECT COUNT(*) FROM payment_intents WHERE state = 'UNKNOWN') AS unknown_payments,"
-            " (SELECT COUNT(*) FROM payment_intents WHERE state = 'SETTLED') AS settled_payments"
+            " (SELECT COUNT(*) FROM payment_intents WHERE state = 'SETTLED') AS settled_payments,"
+            " (SELECT COUNT(*) FROM payment_intents WHERE state = 'CANCELLED') AS cancelled_payments"
         ).fetchone()
         return {
             "in_flight_effects": int(row["in_flight_effects"]),
@@ -176,6 +181,7 @@ class ControlService:
             "in_flight_payments": int(row["in_flight_payments"]),
             "unknown_payments": int(row["unknown_payments"]),
             "settled_payments": int(row["settled_payments"]),
+            "cancelled_payments": int(row["cancelled_payments"]),
         }
 
 

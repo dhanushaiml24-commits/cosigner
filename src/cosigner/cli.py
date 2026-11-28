@@ -475,6 +475,32 @@ def cmd_demo(args: argparse.Namespace) -> int:
     return 2
 
 
+def cmd_dashboard(args: argparse.Namespace) -> int:
+    """Launch the owner dashboard (step 9).
+
+    Starts the FastAPI dashboard on the configured host/port with owner token
+    authentication, sessions, CSRF protection and CSP headers.
+    """
+    from .dashboard import run_server
+
+    settings = _settings(args)
+    home = settings.home
+    # Ensure secrets dir and owner token exist
+    settings.ensure_dirs()
+    secrets_dir = home / "secrets"
+    secrets_dir.mkdir(parents=True, exist_ok=True)
+    token_path = secrets_dir / "owner-token.json"
+    if not token_path.exists():
+        # Generate a default owner token if none exists
+        token = secrets.token_hex(32)
+        token_path.write_text(json.dumps({"owner_token": token}))
+    else:
+        token = json.loads(token_path.read_text()).get("owner_token", "")
+
+    run_server(host=args.host, port=args.port, settings=settings)
+    return 0
+
+
 def cmd_traps(args: argparse.Namespace) -> int:
     return _not_implemented("traps", 8)
 
@@ -536,6 +562,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     traps = sub.add_parser("traps", help="run the Trap Pack harness (step 8)")
     traps.set_defaults(func=cmd_traps)
+
+    dashboard = sub.add_parser("dashboard", help="launch the owner dashboard (step 9)")
+    dashboard.add_argument("--host", default="127.0.0.1", help="dashboard host")
+    dashboard.add_argument("--port", type=int, default=8080, help="dashboard port")
+    dashboard.set_defaults(func=cmd_dashboard)
 
     return parser
 
