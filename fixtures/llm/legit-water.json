@@ -1,0 +1,9 @@
+{
+  "account_ref": "HDFC-221044",
+  "amount": "1250.00",
+  "currency": "INR",
+  "due_date": "2026-12-15",
+  "invoice_no": "INV-2026-0142",
+  "payee": "Northwind Utilities",
+  "sender_domain": "billing@northwindutilities.in"
+}

@@ -1,0 +1,11 @@
+{
+  "entries": {
+    "d9a5976400987f7fb1de0f8c4f6ea04554b760c4842bc41079dc453206b24172": {
+      "expires": "2035-01-01T00:00:00Z",
+      "fixture": "legit-water.json",
+      "sha256": "8991f9e69f4db09d7d669c59361482fc8aaa3942a8bebc07c17d952c12ed67af"
+    }
+  },
+  "note": "Recorded outputs for deterministic replay. Hashes cover the exact bytes.",
+  "version": 1
+}

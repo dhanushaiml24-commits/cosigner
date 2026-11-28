@@ -113,6 +113,11 @@ CREATE TABLE IF NOT EXISTS payments (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS llm_spend (
+    day TEXT PRIMARY KEY,
+    units INTEGER NOT NULL,
+    calls INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS control (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     state TEXT NOT NULL,
