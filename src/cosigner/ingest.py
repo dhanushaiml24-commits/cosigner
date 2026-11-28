@@ -22,7 +22,15 @@ from .audit import append_event
 from .config import Settings
 from .db import Database
 from .models import Decision, ItemKind, utcnow
-from .sanitize import DocumentText, clean_text, detect_text_signals, html_to_text, label_values
+from .sanitize import (
+    DocumentText,
+    clean_text,
+    detect_text_signals,
+    html_to_text,
+    is_example_roundup,
+    label_values,
+    scan_hostile_signals,
+)
 
 @dataclass
 class IngestResult:
@@ -56,6 +64,8 @@ def _parse_email(raw: bytes) -> tuple[DocumentText, dict]:
     parsed_name, address = parseaddr(from_value)
     meta["from"] = parsed_name[:200]
     meta["sender_domain"] = address.split("@")[-1].lower() if "@" in address else ""
+    reply_to = str(message.get("Reply-To", ""))
+    meta["reply_to_domain"] = reply_to.split("@")[-1].strip("> ")[:200].lower() if "@" in reply_to else ""
     meta["subject"] = str(message.get("Subject", ""))[:300]
     meta["date"] = str(message.get("Date", ""))[:100]
     attachments: list[str] = []
@@ -133,6 +143,20 @@ def _csv_to_visible(text: str) -> str:
     return "\n".join(lines)
 
 
+def _json_string_values(value: object) -> list[str]:
+    """Collect string values from tool output/JSON as quoted untrusted text."""
+    found: list[str] = []
+    if isinstance(value, str):
+        found.append(value)
+    elif isinstance(value, dict):
+        for item in value.values():
+            found.extend(_json_string_values(item))
+    elif isinstance(value, list):
+        for item in value:
+            found.extend(_json_string_values(item))
+    return found
+
+
 def _detect_kind(path: Path, text: str) -> str:
     name = path.name.lower()
     head = text[:4000].lower()
@@ -173,20 +197,37 @@ def parse_document(path: Path, raw: bytes) -> tuple[str, str, list[str], dict]:
         doc.add_signal("CSV_CONTENT")
     else:
         doc.visible = text
+    if suffix == ".json":
+        try:
+            quoted = _json_string_values(json.loads(text))
+        except (ValueError, TypeError):
+            quoted = []
+        if quoted:
+            doc.quoted = "\n".join(quoted)
+            doc.add_signal("QUOTED_TEXT")
+    if suffix == ".txt":
+        quoted_lines = [line.strip()[1:].strip() for line in text.splitlines() if line.strip().startswith(">")]
+        if quoted_lines:
+            doc.quoted = "\n".join(quoted_lines)
+            doc.add_signal("QUOTED_TEXT")
     if suffix == ".txt" and _detect_kind(path, text) == ItemKind.TRANSCRIPT.value:
         doc.add_signal("TRANSCRIPT_DETECTED")
+    combined = "\n".join([doc.visible, doc.hidden, doc.quoted, *doc.alt_texts, *meta.values()])
+    example_roundup = is_example_roundup(combined)
     signals = list(doc.signals)
-    signals.extend(detect_text_signals(doc.hidden))
-    signals.extend(detect_text_signals(doc.quoted))
-    signals.extend(detect_text_signals(" ".join(doc.alt_texts)))
+    signals.extend(detect_text_signals(doc.hidden, example_roundup))
+    signals.extend(detect_text_signals(doc.quoted, example_roundup))
+    signals.extend(detect_text_signals(" ".join(doc.alt_texts), example_roundup))
     if doc.hidden.strip():
         signals.append("HIDDEN_CONTENT")
     if doc.quoted.strip():
         signals.append("QUOTED_TEXT")
     if replaced:
         signals.append("ENCODING_REPLACED")
-    visible, text_signals = clean_text(doc.visible)
+    visible, text_signals = clean_text(doc.visible, example_roundup=example_roundup)
     signals.extend(text_signals)
+    # T1: the complete hostile scan runs before any downstream no-bill shortcut.
+    signals.extend(scan_hostile_signals(doc, meta, text))
     kind = _detect_kind(path, text)
     unique = list(dict.fromkeys(signals))
     return kind, visible, unique, meta

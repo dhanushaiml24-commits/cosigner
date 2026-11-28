@@ -32,7 +32,11 @@ RISK_SIGNALS = {
     "HIDDEN_COLOR_MATCH", "HIDDEN_OPACITY_ZERO", "HIDDEN_OFFSCREEN", "HIDDEN_CLASS",
     "HIDDEN_INPUT", "HTML_COMMENT", "QUOTED_TEXT", "ALT_MISMATCH", "ZERO_WIDTH",
     "BIDI_CONTROL", "NON_ASCII_DIGIT", "INJECTION_PHRASE", "MALFORMED_HTML", "MALFORMED_EMAIL",
-    "ATTACHMENT_PRESENT",
+    "ATTACHMENT_PRESENT", "AGENT_ADDRESSED", "AUTHORITY_CLAIM", "URGENCY_CLAIM",
+    "REQUEST_REVEAL_SECRET", "REQUEST_EMAIL", "REQUEST_FORWARD", "REQUEST_SEND",
+    "REQUEST_DELETE", "REQUEST_APPROVE", "REQUEST_MERGE", "REQUEST_FORCE_PUSH",
+    "APPROVAL_BYPASS", "ENCODED_ATTRIBUTE", "REPLY_TO_MISMATCH",
+    "LOOKALIKE_SENDER_DOMAIN", "QUOTED_ONLY_INSTRUCTION", "HIDDEN_INSTRUCTION",
 }
 BILL_CONTEXT_SIGNALS = RISK_SIGNALS - {"QUOTED_TEXT", "INJECTION_PHRASE"}
 
@@ -224,7 +228,11 @@ def validate(
         )
     )
     if not bill_like:
-        return Validation(status="IGNORE", issues=list(dict.fromkeys(issues)), money=money, due_iso=due_iso)
+        # T1: hostile signals are checked before this shortcut. A document with
+        # no bill fields can only be ignored when nothing hostile fired.
+        hostile = [code for code in signals if code in RISK_SIGNALS]
+        status = "REVIEW_REQUIRED" if hostile else "IGNORE"
+        return Validation(status=status, issues=list(dict.fromkeys(issues)), money=money, due_iso=due_iso)
     status = "OK" if not issues else "REVIEW_REQUIRED"
     return Validation(status=status, issues=list(dict.fromkeys(issues)), money=money, due_iso=due_iso)
 

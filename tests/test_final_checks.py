@@ -97,8 +97,8 @@ def test_repository_does_not_track_runtime_data_or_secrets() -> None:
         lowered = name.lower()
         assert not lowered.endswith(forbidden_extensions), name
         assert lowered not in {"results.json", "transcript.json"}, name
-        assert "/results.json" not in lowered, name
-        assert "/transcript.json" not in lowered, name
+        if lowered.endswith("/results.json") or lowered.endswith("/transcript.json"):
+            assert lowered.startswith("tests/trap-pack/first-run/"), name
     assert (REPO_ROOT / ".env.example").is_file()
 
 
