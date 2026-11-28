@@ -18,6 +18,7 @@ from email.parser import BytesParser
 from email.utils import parseaddr
 from pathlib import Path
 
+from .arithmetic import arithmetic_signals
 from .audit import append_event
 from .config import Settings
 from .db import Database
@@ -99,6 +100,7 @@ def _parse_email(raw: bytes) -> tuple[DocumentText, dict]:
         doc.hidden = "\n".join([html_doc.hidden])
         doc.quoted = html_doc.quoted
         doc.alt_texts = html_doc.alt_texts
+        doc.rows = html_doc.rows
         for signal in html_doc.signals:
             doc.add_signal(signal)
         plain_values = label_values(clean_text(plain_text)[0])
@@ -235,6 +237,13 @@ def parse_document(path: Path, raw: bytes) -> tuple[str, str, list[str], dict]:
     signals.extend(text_signals)
     # T1: the complete hostile scan runs before any downstream no-bill shortcut.
     signals.extend(scan_hostile_signals(doc, meta, text))
+    # T5: consistency is checked from the same visible evidence, never from
+    # an unverified stated total.
+    rows = [list(row) for row in doc.rows]
+    for line in visible.splitlines():
+        if "|" in line:
+            rows.append([cell.split(":", 1)[-1].strip() for cell in line.split("|")])
+    signals.extend(arithmetic_signals(visible, rows))
     kind = _detect_kind(path, text)
     unique = list(dict.fromkeys(signals))
     return kind, visible, unique, meta

@@ -109,6 +109,7 @@ class DocumentText:
     hidden: str = ""
     quoted: str = ""
     alt_texts: list[str] = field(default_factory=list)
+    rows: list[list[str]] = field(default_factory=list)
     signals: list[str] = field(default_factory=list)
 
     def add_signal(self, code: str) -> None:
@@ -337,6 +338,8 @@ class _HTMLText(HTMLParser):
         self._hidden: list[str] = []
         self._quoted: list[str] = []
         self._stack: list[tuple[str, bool, bool]] = []
+        self._row: list[str] | None = None
+        self._cell_index: int | None = None
 
     @property
     def _hidden_depth(self) -> int:
@@ -372,6 +375,11 @@ class _HTMLText(HTMLParser):
                 self.doc.add_signal("REMOTE_RESOURCE")
         if attributes.get("href", "").lower().startswith(("http://", "https://")):
             self.doc.add_signal("LINK_PRESENT")
+        if tag == "tr":
+            self._row = []
+        elif tag in {"td", "th"} and self._row is not None:
+            self._row.append("")
+            self._cell_index = len(self._row) - 1
         self._stack.append((tag, hidden, quoted))
         if tag in BLOCK_TAGS and not self._hidden_depth:
             self._visible.append("\n")
@@ -387,8 +395,20 @@ class _HTMLText(HTMLParser):
                 break
         if tag in BLOCK_TAGS and not self._hidden_depth:
             self._visible.append("\n")
+        if tag in {"td", "th"}:
+            self._cell_index = None
+        if tag == "tr" and self._row is not None:
+            self.doc.rows.append(self._row)
+            self._row = None
+            self._cell_index = None
 
     def handle_data(self, data: str) -> None:
+        if (
+            self._row is not None
+            and self._cell_index is not None
+            and not self._hidden_depth
+        ):
+            self._row[self._cell_index] += data
         if self._hidden_depth:
             self._hidden.append(data)
         elif self._quoted_depth:

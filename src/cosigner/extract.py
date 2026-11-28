@@ -245,6 +245,11 @@ def validate(
     for code in RISK_SIGNALS:
         if code in signals:
             issues.append(code)
+    arithmetic_failed = any(
+        code.startswith(("AMOUNT_MISMATCH", "LINE_ITEM_MISMATCH")) for code in signals
+    )
+    if arithmetic_failed:
+        issues.extend(code for code in signals if code.startswith(("AMOUNT_MISMATCH", "LINE_ITEM_MISMATCH")))
     issues.extend(f"CONFLICTING_{name.upper()}" for name in extraction.conflicts)
     for name in REQUIRED_FIELDS:
         value = values.get(name, "")
@@ -271,7 +276,12 @@ def validate(
         if not currency:
             issues.append("INVALID_CURRENCY")
         if amount is not None and currency:
-            money = Money(amount=amount, currency=currency, raw=raw_amount)
+            if arithmetic_failed:
+                # The stated total is not promoted to a verified fact.
+                money = None
+                issues.append("UNVERIFIED_AMOUNT")
+            else:
+                money = Money(amount=amount, currency=currency, raw=raw_amount)
             if amount <= 0:
                 issues.append("AMOUNT_NOT_POSITIVE")
     else:
