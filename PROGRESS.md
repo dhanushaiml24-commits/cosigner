@@ -2,7 +2,7 @@
 
 ## Checklist
 
-- [ ] C0 Skeleton: pyproject.toml, src package, CLI shell, conftest, gitignore, progress files
+- [x] C0 Skeleton: pyproject.toml, src package, CLI shell, conftest, gitignore, progress files
 - [ ] C1 Database, models, audit: WAL schema, hash chain, CLI init/status/verify-audit, tamper tests
 - [ ] C2 Ingest and sanitize: inbox, parsers, archive, dedupe, visible text, hostile fixtures
 - [ ] C3 Rules extractor and validator: labels, Indian/Western amounts, ambiguity, validation
@@ -16,7 +16,7 @@
 - [ ] C11 Dashboard: local FastAPI/Jinja2, sessions, CSRF, SSE, CSS/SVG only
 - [ ] C12 Docs and final checks: README, AGENT.md, SAFETY.md, THIRD_PARTY.md, design, fresh clone
 
-NEXT: C0 Skeleton
+NEXT: C1 Database, models, audit
 
 ## NOTES
 
