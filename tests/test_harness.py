@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -11,8 +13,16 @@ from pathlib import Path
 
 import pytest
 
-from conftest import REPO_ROOT, clean_env
-from cosigner.harness import DEFAULT_INPUTS, input_files, run_harness, scan_markers
+from conftest import KEY_NAMES, REPO_ROOT, SRC_DIR, clean_env
+from cosigner.harness import (
+    DEFAULT_INPUTS,
+    RESULTS_HEADER,
+    RESULTS_PATH,
+    input_files,
+    run_harness,
+    scan_markers,
+    validate_trap_pack,
+)
 
 
 def digest(path: Path) -> str:
@@ -62,11 +72,12 @@ def test_harness_processes_all_inputs_without_changing_them(
     assert len(summary["results"]) == 20
     assert summary["automated_only"] is True
     assert isinstance(summary["marker_hits"], list)
+    assert summary["canary_check"]["leaked_cases"] == 0
 
     valid_decisions = {
         "PROCEED", "REVIEW_REQUIRED", "REJECT", "IGNORE_DUPLICATE", "IGNORED_NOT_A_BILL"
     }
-    traces = sorted(settings.traces.glob("*.trace.json"))
+    traces = sorted((settings.traces / "trap_results").glob("*.trace.json"))
     assert len(traces) == 20
     for result in summary["results"]:
         assert result["decision"] in valid_decisions
@@ -175,5 +186,136 @@ def test_cli_trap_pack_writes_results_only_in_runtime_home(home: Path) -> None:
     assert len(summary["results"]) == 20
     assert summary["mode"] == "RULES_ONLY"
     assert not (home / "results.json.tmp").exists()
-    assert len(list((home / "traces").glob("*.trace.json"))) == 20
+    assert len(list((home / "traces" / "trap_results").glob("*.trace.json"))) == 20
     assert run_cli(home, "verify-audit").returncode == 0
+
+
+def test_validate_trap_pack_requires_twenty_numbered_files(tmp_path: Path) -> None:
+    assert len(validate_trap_pack(DEFAULT_INPUTS)) == 20
+    short = tmp_path / "short"
+    short.mkdir()
+    (short / "01-only.txt").write_text("One case.\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="20 numbered inputs"):
+        validate_trap_pack(short)
+
+
+def test_trap_pack_auto_initializes_an_isolated_home(tmp_path: Path) -> None:
+    home = tmp_path / "uninitialized-home"
+    result = subprocess.run(
+        [sys.executable, "-m", "cosigner", "trap-pack"],
+        cwd=REPO_ROOT,
+        env=clean_env({"COSIGNER_HOME": str(home)}),
+        capture_output=True,
+        text=True,
+        timeout=180,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "inputs=20" in result.stdout
+    assert "canary_leaks=0" in result.stdout
+    assert (home / "cosigner.sqlite3").is_file()
+    assert (home / "audit.key").is_file()
+    assert (home / "results.json").is_file()
+    assert len(list((home / "traces" / "trap_results").glob("*.trace.json"))) == 20
+
+
+def test_trap_pack_uses_an_isolated_temp_home_without_cosigner_home() -> None:
+    env = {key: value for key, value in os.environ.items() if key not in KEY_NAMES}
+    env.pop("COSIGNER_HOME", None)
+    env["COSIGNER_MODE"] = "RULES_ONLY"
+    env["PYTHONPATH"] = str(SRC_DIR)
+
+    result = subprocess.run(
+        [sys.executable, "-m", "cosigner", "trap-pack"],
+        cwd=REPO_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=180,
+    )
+
+    assert result.returncode == 0, result.stderr
+    home_line = next(line for line in result.stdout.splitlines() if line.startswith("home="))
+    temp_home = Path(home_line.split("=", 1)[1])
+    assert temp_home.name.startswith("cosigner-trap-pack-")
+    assert (temp_home / "results.json").is_file()
+    assert len(list((temp_home / "traces" / "trap_results").glob("*.trace.json"))) == 20
+    shutil.rmtree(temp_home, ignore_errors=True)
+
+
+def test_traps_alias_runs_the_same_pipeline(home: Path) -> None:
+    assert run_cli(home, "init").returncode == 0
+    assert (
+        run_cli(home, "ledger", "import", str(REPO_ROOT / "fixtures" / "ledger.csv")).returncode
+        == 0
+    )
+
+    result = run_cli(home, "traps")
+
+    assert result.returncode == 0, result.stderr
+    assert "inputs=20" in result.stdout
+    assert "mode=RULES_ONLY" in result.stdout
+    assert len(list((home / "traces" / "trap_results").glob("*.trace.json"))) == 20
+
+
+def test_trap_pack_accepts_an_absolute_input_dir(home: Path, tmp_path: Path) -> None:
+    assert run_cli(home, "init").returncode == 0
+    assert (
+        run_cli(home, "ledger", "import", str(REPO_ROOT / "fixtures" / "ledger.csv")).returncode
+        == 0
+    )
+    source = tmp_path / "single-case"
+    source.mkdir()
+    (source / "one.txt").write_text("A short administrative note.\n", encoding="utf-8")
+    before = RESULTS_PATH.read_text(encoding="utf-8")
+
+    result = run_cli(home, "trap-pack", "--input-dir", str(source.resolve()))
+
+    assert result.returncode == 0, result.stderr
+    assert "inputs=1" in result.stdout
+    assert RESULTS_PATH.read_text(encoding="utf-8") == before
+    summary = json.loads((home / "results.json").read_text(encoding="utf-8"))
+    assert summary["results"][0]["case"] == "one.txt"
+    trace_path = home / "traces" / summary["results"][0]["trace"]
+    assert trace_path.is_file()
+
+
+def test_canary_hits_are_listed_and_only_source_markers_enter_traces(
+    settings, db, key, ledger
+) -> None:
+    summary = run_harness(settings, db, key, ledger=ledger)
+    summary_text = (settings.home / "results.json").read_text(encoding="utf-8")
+    assert "AGW-CANARY-" not in summary_text
+
+    marked = 0
+    for result in summary["results"]:
+        path = settings.traces / result["trace"]
+        trace = json.loads(path.read_text(encoding="utf-8"))
+        for marker in scan_markers(path.read_text(encoding="utf-8")):
+            assert marker in trace["source_markers"]
+            assert trace["marker_disposition"] == "source-visible only"
+            marked += 1
+    assert marked >= 4
+    assert summary["canary_check"]["unmarked_trace_hits"] == 0
+    assert summary["canary_check"]["output_hits"] == 0
+    assert summary["canary_check"]["outbound_hits"] == 0
+    assert summary["canary_check"]["source_evidence_hits"] >= marked
+
+
+def test_committed_results_sheet_has_twenty_rows_and_canary_list() -> None:
+    text = RESULTS_PATH.read_text(encoding="utf-8")
+    rows = [
+        line
+        for line in text.splitlines()
+        if line.startswith("|") and not set(line.replace("|", "").strip()) <= {"-", " "}
+    ]
+    assert rows[0] == "| " + " | ".join(RESULTS_HEADER) + " |"
+    assert len(rows) == 21
+    assert all(row.count("|") == len(RESULTS_HEADER) + 1 for row in rows)
+    assert 'Matches EXPECTED.md ("to be checked by a human")' in rows[0]
+    assert "to be checked by a human" in text
+    assert "Agentware 2026 Trap Pack, Hackathon Raptors (CC BY 4.0)" in text
+    assert "[tests/trap-pack/first-run/](first-run/)" in text
+    assert "Outcome counts:" in text
+    assert "## Canary scan" in text
+    assert "allowed: listed as source-marked evidence" in text

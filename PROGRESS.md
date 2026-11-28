@@ -28,11 +28,11 @@ NEXT: all checkpoints complete
 - [x] T5 Arithmetic consistency checks with AMOUNT_MISMATCH
 - [x] T6 Malformed structured input and conflicting-source reporting
 - [x] T7 Redact secret-looking values everywhere
-- [ ] T8 Trap Pack run into the repo with RESULTS.md and canary/secret checks
+- [x] T8 Trap Pack run into the repo with RESULTS.md and canary/secret checks
 - [ ] T9 Ledger re-import upsert, inactive payees and approval invalidation
 - [ ] T10 Docs, demo, audit export and final checks
 
-NEXT: T8 Trap Pack run into the repo with RESULTS.md and canary/secret checks
+NEXT: T9 Ledger re-import upsert, inactive payees and approval invalidation
 
 ## NOTES
 

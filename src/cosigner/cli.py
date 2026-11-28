@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 from collections.abc import Sequence
 from datetime import datetime, timezone
 
@@ -43,6 +44,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("resume", help="owner-only resume after reconciliation")
     harness_sub = sub.add_parser("trap-pack", help="run all supplied inputs through the real pipeline")
     harness_sub.add_argument("--input-dir", help="optional folder of inputs; defaults to the bundled cases")
+    traps_sub = sub.add_parser("traps", help="alias for trap-pack")
+    traps_sub.add_argument("--input-dir", help="optional folder of inputs; defaults to the bundled cases")
     sub.add_parser("demo", help="run four real-code segments in a fresh COSIGNER_HOME")
     serve_sub = sub.add_parser("serve", help="serve the local dashboard on 127.0.0.1")
     serve_sub.add_argument("--port", type=int, default=8765)
@@ -355,22 +358,45 @@ def _resume(settings: Settings) -> int:
 
 def _harness(settings: Settings, args: argparse.Namespace) -> int:
     from pathlib import Path
+    from tempfile import mkdtemp
 
-    from .harness import run_harness
+    from .audit import AuditKey
+    from .db import Database
+    from .harness import DEFAULT_INPUTS, RESULTS_PATH, run_harness
+    from .ledger import import_ledger, load_ledger
 
+    if not os.environ.get("COSIGNER_HOME"):
+        settings_home = Path(mkdtemp(prefix="cosigner-trap-pack-"))
+        os.environ["COSIGNER_HOME"] = str(settings_home)
+        settings = load_settings()
+    if not settings.db_path.exists():
+        if _init(settings) != 0:
+            return 2
+    db, key = Database(settings), AuditKey(settings.key_path)
+    if not load_ledger(db).payees:
+        ledger_path = Path(__file__).resolve().parents[2] / "fixtures" / "ledger.csv"
+        raw = ledger_path.read_bytes()
+        import_ledger(settings, db, key.value, ledger_path, raw)
     ready = _guard_ready(settings)
     if ready[0] is None:
         return 2
     db, key = ready
-    input_dir = Path(args.input_dir).expanduser() if args.input_dir else None
+    input_dir = Path(args.input_dir).expanduser().resolve() if args.input_dir else None
+    default_pack = input_dir is None or input_dir == DEFAULT_INPUTS.resolve()
     try:
-        summary = run_harness(settings, db, key, input_dir=input_dir)
+        summary = run_harness(
+            settings, db, key, input_dir=input_dir, write_report=default_pack
+        )
     except ValueError as exc:
         print(f"error={redact_text(str(exc))}")
         return 2
+    print(f"home={settings.home}")
     print(f"inputs={summary['inputs']} mode={summary['mode']}")
     print(f"proposals={summary['proposals']} marker_hits={len(summary['marker_hits'])}")
+    print(f"canary_leaks={summary['canary_check']['leaked_cases']}")
     print(f"results={settings.home / 'results.json'}")
+    if default_pack:
+        print(f"review={RESULTS_PATH}")
     return 0
 
 
@@ -438,7 +464,7 @@ def dispatch(args: argparse.Namespace, settings: Settings) -> int:
         return _control(settings)
     if args.command == "resume":
         return _resume(settings)
-    if args.command == "trap-pack":
+    if args.command in ("trap-pack", "traps"):
         return _harness(settings, args)
     if args.command == "demo":
         return _demo(settings)

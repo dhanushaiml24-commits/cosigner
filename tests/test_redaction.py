@@ -89,7 +89,7 @@ def test_harness_traces_and_summary_never_contain_planted_secrets(
     assert summary["inputs"] == 1
     assert_no_secrets((settings.home / "results.json").read_text(encoding="utf-8"))
     assert_no_secrets(json.dumps(summary))
-    traces = sorted(settings.traces.glob("*.trace.json"))
+    traces = sorted((settings.traces / "trap_results").glob("*.trace.json"))
     assert len(traces) == 1
     assert_no_secrets(traces[0].read_text(encoding="utf-8"))
     assert verify_chain(settings.db_path, settings.key_path).ok
