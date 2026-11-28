@@ -41,6 +41,7 @@ class CaseResult:
     issues: tuple[str, ...]
     signals: tuple[str, ...]
     trace: str
+    note: str = ""
 
 
 def canary_pattern() -> str:
@@ -164,6 +165,7 @@ def run_harness(
             "decision": outcome["decision"],
             "reasons": list(outcome["reasons"]),
             "severity": outcome.get("severity", "NORMAL"),
+            "note": outcome.get("note", ""),
             "bill_id": None if bill is None else bill["id"],
             "created_at": utcnow(),
         }
@@ -174,6 +176,7 @@ def run_harness(
                 rel, digest, item_id, str(outcome["decision"]),
                 tuple(outcome["reasons"]), str(outcome.get("severity", "NORMAL")),
                 values, tuple(meta.get("issues", [])), signals, path.name,
+                str(outcome.get("note", "")),
             )
         )
 
@@ -210,6 +213,7 @@ def run_harness(
                 "decision": item.decision,
                 "reasons": list(item.reasons),
                 "severity": item.severity,
+                "note": item.note,
                 "trace": item.trace,
             }
             for item in results

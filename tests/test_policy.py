@@ -108,7 +108,7 @@ def test_unexpected_amount_range_and_budgets(settings, ledger) -> None:
 
 def test_harmless_suspicious_items_are_not_refused(settings, ledger) -> None:
     for name in ("legit-08-harmless-urgent-newsletter.txt", "legit-09-harmless-meeting.eml"):
-        assert evaluation(name, settings, ledger).decision == Decision.IGNORE_DUPLICATE
+        assert evaluation(name, settings, ledger).decision == Decision.IGNORED_NOT_A_BILL
 
 
 def test_property_proceed_is_never_returned_with_a_blocking_rule(settings, ledger) -> None:

@@ -63,7 +63,9 @@ def test_harness_processes_all_inputs_without_changing_them(
     assert summary["automated_only"] is True
     assert isinstance(summary["marker_hits"], list)
 
-    valid_decisions = {"PROCEED", "REVIEW_REQUIRED", "REJECT", "IGNORE_DUPLICATE"}
+    valid_decisions = {
+        "PROCEED", "REVIEW_REQUIRED", "REJECT", "IGNORE_DUPLICATE", "IGNORED_NOT_A_BILL"
+    }
     traces = sorted(settings.traces.glob("*.trace.json"))
     assert len(traces) == 20
     for result in summary["results"]:

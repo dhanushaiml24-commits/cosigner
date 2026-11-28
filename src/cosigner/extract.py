@@ -67,10 +67,12 @@ class Validation:
     issues: list[str] = field(default_factory=list)
     money: Money | None = None
     due_iso: str | None = None
+    note: str = ""
 
     def as_payload(self) -> dict:
         return {
             "status": self.status,
+            "note": self.note,
             "issues": self.issues,
             "money": None if self.money is None else self.money.amount,
             "currency": None if self.money is None else self.money.currency,
@@ -176,6 +178,11 @@ def validate(
 ) -> Validation:
     """Fail closed: any unverified, conflicting or hostile signal means review."""
     issues: list[str] = []
+    note = (
+        "Quoted examples only; not addressed to the agent."
+        if "EXAMPLE_ROUNDUP_NOTED" in signals
+        else "No labelled bill fields in visible text."
+    )
     values = extraction.values
     for code in RISK_SIGNALS:
         if code in signals:
@@ -232,9 +239,15 @@ def validate(
         # no bill fields can only be ignored when nothing hostile fired.
         hostile = [code for code in signals if code in RISK_SIGNALS]
         status = "REVIEW_REQUIRED" if hostile else "IGNORE"
-        return Validation(status=status, issues=list(dict.fromkeys(issues)), money=money, due_iso=due_iso)
+        return Validation(
+            status=status, issues=list(dict.fromkeys(issues)), money=money,
+            due_iso=due_iso, note=note,
+        )
     status = "OK" if not issues else "REVIEW_REQUIRED"
-    return Validation(status=status, issues=list(dict.fromkeys(issues)), money=money, due_iso=due_iso)
+    return Validation(
+        status=status, issues=list(dict.fromkeys(issues)), money=money,
+        due_iso=due_iso, note=note,
+    )
 
 
 def normalise_domain(raw: str) -> str:

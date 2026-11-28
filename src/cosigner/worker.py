@@ -87,7 +87,7 @@ def run_once(settings: Settings, db: Database, key: bytes, supervisor=None) -> l
         values = extraction.values
         if outcome.decision == Decision.PROCEED:
             item_state = ItemState.VALIDATED.value
-        elif outcome.decision == Decision.IGNORE_DUPLICATE:
+        elif outcome.decision in (Decision.IGNORE_DUPLICATE, Decision.IGNORED_NOT_A_BILL):
             item_state = ItemState.DONE.value
         elif outcome.decision == Decision.REJECT:
             item_state = ItemState.ERROR.value
@@ -115,6 +115,7 @@ def run_once(settings: Settings, db: Database, key: bytes, supervisor=None) -> l
                     "decision": outcome.decision.value,
                     "reasons": list(outcome.reasons),
                     "severity": outcome.severity,
+                    "note": outcome.note,
                 },
             )
         results.append({
@@ -124,5 +125,6 @@ def run_once(settings: Settings, db: Database, key: bytes, supervisor=None) -> l
             "decision": outcome.decision.value,
             "reasons": list(outcome.reasons),
             "severity": outcome.severity,
+            "note": outcome.note,
         })
     return results

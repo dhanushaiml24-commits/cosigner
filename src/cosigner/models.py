@@ -12,6 +12,7 @@ class Decision(str, Enum):
     REVIEW_REQUIRED = "REVIEW_REQUIRED"
     REJECT = "REJECT"
     IGNORE_DUPLICATE = "IGNORE_DUPLICATE"
+    IGNORED_NOT_A_BILL = "IGNORED_NOT_A_BILL"
 
 
 class ControlState(str, Enum):

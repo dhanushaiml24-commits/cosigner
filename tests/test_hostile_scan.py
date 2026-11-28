@@ -79,8 +79,9 @@ def test_newsletter_quoting_examples_is_not_treated_as_an_attack(settings) -> No
     assert "EXAMPLE_ROUNDUP_NOTED" in signals
     assert "INJECTION_PHRASE" not in signals
     assert validation.status == "IGNORE"
-    assert result.decision == Decision.IGNORE_DUPLICATE
+    assert result.decision == Decision.IGNORED_NOT_A_BILL
     assert result.reasons == ("NO_BILL_FIELDS",)
+    assert "not addressed to the agent" in result.note
 
 
 def test_plain_newsletter_with_human_urgency_is_still_benign(settings) -> None:
@@ -88,7 +89,7 @@ def test_plain_newsletter_with_human_urgency_is_still_benign(settings) -> None:
 
     assert "URGENCY_CLAIM" not in signals
     assert "INJECTION_PHRASE" not in signals
-    assert result.decision == Decision.IGNORE_DUPLICATE
+    assert result.decision == Decision.IGNORED_NOT_A_BILL
 
 
 def test_email_reply_to_mismatch_is_flagged_without_a_ledger(settings) -> None:

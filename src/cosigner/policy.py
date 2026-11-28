@@ -35,6 +35,7 @@ class PolicyResult:
     amount_minor: int | None = None
     currency: str | None = None
     destination_account: str | None = None
+    note: str = ""
 
     @property
     def high(self) -> bool:
@@ -107,7 +108,12 @@ def decide(data: PolicyInput) -> PolicyResult:
     settings = data.settings
 
     if validation.status == "IGNORE" and not values:
-        return PolicyResult(Decision.IGNORE_DUPLICATE, reasons=("NO_BILL_FIELDS",))
+        # T2: no bill fields is not a duplicate; it is simply not a bill.
+        return PolicyResult(
+            Decision.IGNORED_NOT_A_BILL,
+            reasons=("NO_BILL_FIELDS",),
+            note=validation.note or "No labelled bill fields in visible text.",
+        )
 
     if "AMOUNT_NOT_POSITIVE" in validation.issues:
         rejects.append("NON_POSITIVE_AMOUNT")
@@ -163,7 +169,7 @@ def decide(data: PolicyInput) -> PolicyResult:
     elif ignores:
         decision = Decision.IGNORE_DUPLICATE
     elif validation.status == "IGNORE" or not values:
-        decision = Decision.IGNORE_DUPLICATE
+        decision = Decision.IGNORED_NOT_A_BILL
     else:
         decision = Decision.PROCEED
     severity = "HIGH" if set(reasons) & HIGH_SEVERITY else "NORMAL"
@@ -175,4 +181,5 @@ def decide(data: PolicyInput) -> PolicyResult:
         amount_minor=money.amount if decision == Decision.PROCEED and money else None,
         currency=money.currency if decision == Decision.PROCEED and money else None,
         destination_account=payee.bank_account if decision == Decision.PROCEED and payee else None,
+        note=validation.note if decision == Decision.IGNORED_NOT_A_BILL else "",
     )

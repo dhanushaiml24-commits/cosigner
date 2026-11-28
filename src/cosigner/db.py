@@ -11,7 +11,7 @@ from typing import Any
 from .config import Settings
 from .models import ControlState, utcnow
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS schema_version (
@@ -227,13 +227,28 @@ class Database:
         try:
             conn.execute("PRAGMA journal_mode = WAL")
             conn.executescript(SCHEMA)
+            versions = {int(row[0]) for row in conn.execute("SELECT version FROM schema_version")}
         finally:
             conn.close()
+        migrated_from = max(versions) if versions and SCHEMA_VERSION not in versions else None
         with self.transaction() as conn:
             conn.execute(
                 "INSERT OR IGNORE INTO schema_version(version, applied_at) VALUES (?, ?)",
                 (SCHEMA_VERSION, utcnow()),
             )
+            if migrated_from is not None:
+                # T2: the decision enum changed; record the migration in the
+                # same transaction as the version row, with the active mode.
+                conn.execute("DELETE FROM schema_version WHERE version < ?", (SCHEMA_VERSION,))
+                append_event(
+                    conn, key, "system", "SCHEMA_MIGRATED", "control", "1",
+                    {
+                        "mode": self.settings.mode,
+                        "from_version": migrated_from,
+                        "to_version": SCHEMA_VERSION,
+                        "reason": "IGNORED_NOT_A_BILL decision added",
+                    },
+                )
             conn.execute(
                 "INSERT OR IGNORE INTO control(id, state, halt_reason, halt_outcome, heartbeat_at, updated_at)"
                 " VALUES (1, ?, NULL, NULL, ?, ?)",
