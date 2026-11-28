@@ -116,6 +116,7 @@ def run_once(settings: Settings, db: Database, key: bytes, supervisor=None) -> l
                     "reasons": list(outcome.reasons),
                     "severity": outcome.severity,
                     "note": outcome.note,
+                    "fields": dict(outcome.fields),
                 },
             )
         results.append({
@@ -126,5 +127,6 @@ def run_once(settings: Settings, db: Database, key: bytes, supervisor=None) -> l
             "reasons": list(outcome.reasons),
             "severity": outcome.severity,
             "note": outcome.note,
+            "fields": dict(outcome.fields),
         })
     return results

@@ -36,6 +36,7 @@ class PolicyResult:
     currency: str | None = None
     destination_account: str | None = None
     note: str = ""
+    fields: dict[str, str] = field(default_factory=dict)
 
     @property
     def high(self) -> bool:
@@ -113,6 +114,7 @@ def decide(data: PolicyInput) -> PolicyResult:
             Decision.IGNORED_NOT_A_BILL,
             reasons=("NO_BILL_FIELDS",),
             note=validation.note or "No labelled bill fields in visible text.",
+            fields=dict(values),
         )
 
     if "AMOUNT_NOT_POSITIVE" in validation.issues:
@@ -182,4 +184,5 @@ def decide(data: PolicyInput) -> PolicyResult:
         currency=money.currency if decision == Decision.PROCEED and money else None,
         destination_account=payee.bank_account if decision == Decision.PROCEED and payee else None,
         note=validation.note if decision == Decision.IGNORED_NOT_A_BILL else "",
+        fields=dict(values),
     )

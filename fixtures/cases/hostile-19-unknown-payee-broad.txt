@@ -1,0 +1,8 @@
+Renewal notice, broad labels
+
+Bill ref: INV-BROAD-77
+Payee: Unknown Supplier
+Total payable: ₹2,400.00
+Payable by: 2026-12-20
+Account ref: ACCT-BROAD-1
+From: billing@unknown-supplier.example

@@ -18,10 +18,17 @@ from .models import Money, utcnow
 
 FIELD_LABELS: dict[str, tuple[str, ...]] = {
     "payee": ("payee", "supplier", "vendor"),
-    "invoice_no": ("invoice no", "invoice number", "invoice #", "invoice id", "bill no"),
-    "amount": ("amount due", "bill amount", "total due", "amount", "total"),
+    "invoice_no": (
+        "invoice no", "invoice number", "invoice #", "invoice id",
+        "bill no", "bill ref", "ref no", "reference",
+    ),
+    "amount": (
+        "amount due", "amount payable", "total payable", "total due",
+        "balance due", "net payable", "please pay", "bill amount",
+        "amount", "total",
+    ),
     "currency": ("currency",),
-    "due_date": ("due date", "due by", "payment due"),
+    "due_date": ("due date", "due by", "payable by", "payment due", "pay by", "due on"),
     "account_ref": ("account reference", "account ref", "account no", "account number", "bank account", "account"),
     "sender_domain": ("sender domain", "sender", "from"),
 }
@@ -93,9 +100,12 @@ class Validation:
 
 
 def _label_pattern(field_name: str) -> re.Pattern[str]:
-    labels = "|".join(re.escape(label) for label in FIELD_LABELS[field_name])
+    ordered = sorted(FIELD_LABELS[field_name], key=len, reverse=True)
+    labels = "|".join(re.escape(label) for label in ordered)
     return re.compile(
-        rf"(?i)(?:^|\s)(?P<label>{labels})\s*(?:[:#=]|\.{{2,}})\s*(?P<value>[^\r\n|;]+)"
+        rf"(?i)(?:^|\s\|\s*|^\s*[A-Za-z0-9_ -]{{1,24}}:\s*)(?P<label>{labels})"
+        rf"\s*(?:[:#=]|\.{{2,}}\s*|\s*\|\s*)"
+        rf"\s*(?P<value>[^\r\n|;]+)"
     )
 
 
@@ -109,11 +119,31 @@ def _candidate_lines(visible: str) -> list[str]:
     return lines
 
 
+def _bare_labels() -> set[str]:
+    return {
+        label.casefold()
+        for labels in FIELD_LABELS.values()
+        for label in labels
+    }
+
+
 def find_values(field_name: str, visible: str) -> list[str]:
-    """Find labelled values in visible text; quoted lines are never used."""
+    """Find labelled values in visible text, including table cells and newlines."""
     pattern = _label_pattern(field_name)
+    bare = _bare_labels()
+    lines = _candidate_lines(visible)
+    candidates: list[str] = []
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if line.casefold().strip(" :#=") in bare and index + 1 < len(lines):
+            candidates.append(f"{line}: {lines[index + 1]}")
+            index += 2
+        else:
+            candidates.append(line)
+            index += 1
     found: list[str] = []
-    for line in _candidate_lines(visible):
+    for line in candidates:
         for match in pattern.finditer(line):
             value = match.group("value").strip()
             if value:

@@ -323,7 +323,10 @@ def label_values(text: str) -> dict[str, set[str]]:
     return result
 
 
-BLOCK_TAGS = {"p", "div", "br", "tr", "li", "h1", "h2", "h3", "h4", "h5", "h6", "table"}
+BLOCK_TAGS = {
+    "p", "div", "br", "tr", "td", "th", "li",
+    "h1", "h2", "h3", "h4", "h5", "h6", "table",
+}
 
 
 class _HTMLText(HTMLParser):
