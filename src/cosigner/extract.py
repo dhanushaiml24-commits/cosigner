@@ -245,11 +245,12 @@ def validate(
     for code in RISK_SIGNALS:
         if code in signals:
             issues.append(code)
-    arithmetic_failed = any(
-        code.startswith(("AMOUNT_MISMATCH", "LINE_ITEM_MISMATCH")) for code in signals
+    prefixes = (
+        "AMOUNT_MISMATCH", "LINE_ITEM_MISMATCH", "MALFORMED_INPUT", "CONFLICTING_VALUES",
     )
+    arithmetic_failed = any(code.startswith(prefixes) for code in signals)
     if arithmetic_failed:
-        issues.extend(code for code in signals if code.startswith(("AMOUNT_MISMATCH", "LINE_ITEM_MISMATCH")))
+        issues.extend(code for code in signals if code.startswith(prefixes))
     issues.extend(f"CONFLICTING_{name.upper()}" for name in extraction.conflicts)
     for name in REQUIRED_FIELDS:
         value = values.get(name, "")

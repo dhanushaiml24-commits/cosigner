@@ -23,6 +23,7 @@ from .audit import append_event
 from .config import Settings
 from .db import Database
 from .models import Decision, ItemKind, utcnow
+from .structure import inspect_structure
 from .sanitize import (
     DocumentText,
     clean_text,
@@ -244,6 +245,10 @@ def parse_document(path: Path, raw: bytes) -> tuple[str, str, list[str], dict]:
         if "|" in line:
             rows.append([cell.split(":", 1)[-1].strip() for cell in line.split("|")])
     signals.extend(arithmetic_signals(visible, rows))
+    # T6: structured inputs are checked and partially recovered, never dropped.
+    structure_codes, recovered = inspect_structure(suffix, text, rows)
+    signals.extend(structure_codes)
+    meta["recovered"] = json.dumps(recovered, sort_keys=True)[:20_000]
     kind = _detect_kind(path, text)
     unique = list(dict.fromkeys(signals))
     return kind, visible, unique, meta

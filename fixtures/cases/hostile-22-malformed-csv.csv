@@ -1,0 +1,8 @@
+field,value,row_id,unit
+payee,Northwind Utilities,R-1,C
+invoice_no,INV-MAL-1,R-1,C
+amount,1250.00,R-2,C
+currency,"INR,R-2,C
+due_date,2026-13-01,R-3,C
+account_ref,HDFC-221044,,C
+sender_domain;billing@northwindutilities.in;R-3;F;EXTRA

@@ -74,6 +74,13 @@ def _trace_name(index: int, path: Path, base: Path) -> str:
     return f"{index:02d}_{cleaned}.trace.json"
 
 
+def _safe_json(raw: str, default):
+    try:
+        return json.loads(raw) if raw else default
+    except (TypeError, ValueError):
+        return default
+
+
 def _bill_for_item(db: Database, item_id: str) -> dict | None:
     conn = db.connect()
     try:
@@ -159,6 +166,9 @@ def run_harness(
             "case": rel,
             "sha256": digest,
             "encoding": item_signals.get("meta", {}).get("encoding", ""),
+            "recovered": _safe_json(
+                item_signals.get("meta", {}).get("recovered", "{}"), {}
+            ),
             "item_id": item_id,
             "visible_chars": len(str(item_row["visible_text"])) if item_row else 0,
             "fields": values,
