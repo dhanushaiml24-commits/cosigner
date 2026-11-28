@@ -61,6 +61,7 @@ class EffectState(str, Enum):
 
 class ApprovalState(str, Enum):
     PENDING = "PENDING"
+    APPROVED = "APPROVED"
     CONSUMED = "CONSUMED"
     EXPIRED = "EXPIRED"
     REJECTED = "REJECTED"

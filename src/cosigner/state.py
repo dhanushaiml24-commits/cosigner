@@ -19,7 +19,10 @@ ALLOWED: dict[str, dict[str, set[str]]] = {
         EffectState.SENDING.value: {EffectState.DONE.value, EffectState.FAILED.value, EffectState.UNKNOWN.value},
         EffectState.UNKNOWN.value: {EffectState.DONE.value, EffectState.FAILED.value},
     },
-    "approvals": {"PENDING": {"CONSUMED", "EXPIRED", "REJECTED"}},
+    "approvals": {
+        "PENDING": {"APPROVED", "EXPIRED", "REJECTED"},
+        "APPROVED": {"CONSUMED", "EXPIRED", "REJECTED"},
+    },
     "payments": {
         "CREATED": {"PENDING", "CANCELLED"},
         "PENDING": {"SENDING", "CANCELLED"},

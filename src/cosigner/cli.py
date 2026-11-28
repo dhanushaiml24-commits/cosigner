@@ -27,6 +27,16 @@ def build_parser() -> argparse.ArgumentParser:
     ledger_sub.add_argument("action", choices=("import", "show"))
     ledger_sub.add_argument("path", nargs="?", help="CSV file for 'ledger import'")
     sub.add_parser("run", help="process the inbox once through the real pipeline")
+    sub.add_parser("prepare-payments", help="draft approval-gated local sandbox payments")
+    sub.add_parser("approvals", help="list owner approvals and their state")
+    approve_sub = sub.add_parser("approve", help="grant an approval with the owner token")
+    approve_sub.add_argument("payment_id")
+    approve_sub.add_argument("token")
+    sub.add_parser("payments", help="list payment drafts and outcomes")
+    pay_sub = sub.add_parser("pay", help="execute one approved payment in the local sandbox")
+    pay_sub.add_argument("payment_id")
+    reconcile_sub = sub.add_parser("reconcile", help="resolve a payment by idempotency key")
+    reconcile_sub.add_argument("payment_id")
     return parser
 
 
@@ -146,6 +156,127 @@ def _run(settings: Settings) -> int:
     return 0
 
 
+def _guard_ready(settings: Settings):
+    from .audit import AuditKey, verify_chain
+    from .db import Database
+
+    if not settings.db_path.exists():
+        print("error=NOT_INITIALIZED")
+        return None, None
+    if not verify_chain(settings.db_path, settings.key_path).ok:
+        print("error=AUDIT_NOT_CLEAN")
+        return None, None
+    return Database(settings), AuditKey(settings.key_path).value
+
+
+def _prepare_payments(settings: Settings) -> int:
+    from .payments import prepare_payments
+
+    ready = _guard_ready(settings)
+    if ready[0] is None:
+        return 2
+    db, key = ready
+    prepared = prepare_payments(settings, db, key)
+    print(f"prepared={len(prepared)} mode={settings.mode}")
+    for item in prepared:
+        print(f"payment={item['payment_id']} token={item['token']}")
+        print(f"note={item['payload']['note']}")
+    return 0
+
+
+def _approvals(settings: Settings) -> int:
+    from .db import Database
+
+    if not settings.db_path.exists():
+        print("approvals=UNINITIALIZED")
+        return 0
+    conn = Database(settings).connect()
+    try:
+        rows = conn.execute(
+            "SELECT id, bill_id, state, expires_at FROM approvals ORDER BY created_at, id"
+        ).fetchall()
+    finally:
+        conn.close()
+    for row in rows:
+        print(f"approval={row[0]} bill={row[1]} state={row[2]} expires={row[3]}")
+    return 0
+
+
+def _approve(settings: Settings, args: argparse.Namespace) -> int:
+    from .payments import PaymentError, authorize_payment
+
+    ready = _guard_ready(settings)
+    if ready[0] is None:
+        return 2
+    db, key = ready
+    try:
+        authorize_payment(settings, db, key, args.payment_id, args.token)
+    except (PaymentError, ValueError) as exc:
+        print(f"error={type(exc).__name__}: {exc}")
+        return 2
+    print(f"approval=GRANTED payment={args.payment_id} mode={settings.mode}")
+    return 0
+
+
+def _payments(settings: Settings) -> int:
+    from .db import Database
+
+    if not settings.db_path.exists():
+        print("payments=UNINITIALIZED")
+        return 0
+    conn = Database(settings).connect()
+    try:
+        rows = conn.execute(
+            "SELECT id, idempotency_key, state, amount, currency, destination_account FROM payments"
+            " ORDER BY created_at, id"
+        ).fetchall()
+    finally:
+        conn.close()
+    for row in rows:
+        print(
+            f"payment={row[0]} key={row[1]} state={row[2]} amount={row[3]} {row[4]}"
+            f" destination={row[5]} automated=true"
+        )
+    return 0
+
+
+def _pay(settings: Settings, args: argparse.Namespace) -> int:
+    from .gateway import ToolGateway
+    from .payments import PaymentError, execute_payment
+    from .sandbox import LocalSandbox
+
+    ready = _guard_ready(settings)
+    if ready[0] is None:
+        return 2
+    db, key = ready
+    gateway = ToolGateway(settings, db, key, granted=frozenset({"local_write", "sandbox"}))
+    try:
+        result = execute_payment(settings, db, key, gateway, LocalSandbox(settings), args.payment_id)
+    except (PaymentError, ValueError) as exc:
+        print(f"error={type(exc).__name__}: {exc}")
+        return 2
+    print(f"payment={args.payment_id} state={result['state']} sent={str(result['sent']).lower()}")
+    print(f"mode={settings.mode} destination=LOCAL_SANDBOX_ONLY")
+    return 0
+
+
+def _reconcile(settings: Settings, args: argparse.Namespace) -> int:
+    from .payments import PaymentError, reconcile_payment
+    from .sandbox import LocalSandbox
+
+    ready = _guard_ready(settings)
+    if ready[0] is None:
+        return 2
+    db, key = ready
+    try:
+        result = reconcile_payment(settings, db, key, LocalSandbox(settings), args.payment_id)
+    except PaymentError as exc:
+        print(f"error={type(exc).__name__}: {exc}")
+        return 2
+    print(f"payment={args.payment_id} state={result['state']} resolved={str(result['resolved']).lower()}")
+    return 0
+
+
 def dispatch(args: argparse.Namespace, settings: Settings) -> int:
     if args.command == "mode":
         print(f"mode={settings.mode}")
@@ -161,6 +292,18 @@ def dispatch(args: argparse.Namespace, settings: Settings) -> int:
         return _ledger(settings, args)
     if args.command == "run":
         return _run(settings)
+    if args.command == "prepare-payments":
+        return _prepare_payments(settings)
+    if args.command == "approvals":
+        return _approvals(settings)
+    if args.command == "approve":
+        return _approve(settings, args)
+    if args.command == "payments":
+        return _payments(settings)
+    if args.command == "pay":
+        return _pay(settings, args)
+    if args.command == "reconcile":
+        return _reconcile(settings, args)
     return 1
 
 

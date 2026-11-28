@@ -168,6 +168,7 @@ CREATE INDEX IF NOT EXISTS idx_items_sha256 ON items(sha256);
 CREATE INDEX IF NOT EXISTS idx_bills_state ON bills(decision);
 CREATE INDEX IF NOT EXISTS idx_effects_state ON effects(state);
 CREATE INDEX IF NOT EXISTS idx_payments_key ON payments(idempotency_key);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_approval ON payments(approval_id);
 CREATE INDEX IF NOT EXISTS idx_audit_seq ON audit_log(seq);
 """
 

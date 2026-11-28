@@ -32,6 +32,12 @@ class Payee:
 class Ledger:
     payees: tuple[Payee, ...]
 
+    def by_id(self, payee_id: str) -> Payee | None:
+        for payee in self.payees:
+            if payee.payee_id == payee_id:
+                return payee
+        return None
+
     def by_name(self, name: str) -> Payee | None:
         key = name.strip().lower()
         for payee in self.payees:
