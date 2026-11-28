@@ -65,6 +65,45 @@ def head_hmac_value(key: bytes, seq: int, last_hash: str) -> str:
     return hmac.new(key, f"{seq}|{last_hash}".encode("ascii"), hashlib.sha256).hexdigest()
 
 
+def export_jsonl(settings, db, destination: Path | None = None) -> tuple[Path, int]:
+    """Export a verified audit chain as mode-labeled JSONL under traces/."""
+    from .redact import redact
+
+    report = verify_chain(settings.db_path, settings.key_path)
+    if not report.ok:
+        raise AuditError("refusing to export an unclean audit chain: " + ",".join(report.reasons))
+    path = destination or (settings.traces / "audit.jsonl")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".jsonl.tmp")
+    conn = db.connect()
+    try:
+        rows = conn.execute("SELECT * FROM audit_log ORDER BY seq").fetchall()
+    finally:
+        conn.close()
+    with tmp.open("w", encoding="utf-8", newline="\n") as handle:
+        for row in rows:
+            payload = json.loads(str(row["payload"]))
+            payload.setdefault("mode", settings.mode)
+            record = redact(
+                {
+                    "mode": settings.mode,
+                    "seq": int(row["seq"]),
+                    "ts": str(row["ts"]),
+                    "actor": str(row["actor"]),
+                    "action": str(row["action"]),
+                    "entity": str(row["entity"]),
+                    "entity_id": str(row["entity_id"]),
+                    "payload": payload,
+                    "prev_hash": str(row["prev_hash"]),
+                    "row_hash": str(row["row_hash"]),
+                    "hmac": str(row["hmac"]),
+                }
+            )
+            handle.write(json.dumps(record, sort_keys=True) + "\n")
+    os.replace(tmp, path)
+    return path, len(rows)
+
+
 def _row_material(
     seq: int,
     ts: str,

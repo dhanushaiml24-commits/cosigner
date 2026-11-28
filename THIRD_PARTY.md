@@ -19,3 +19,6 @@ metadata; consult each distribution for full text.
 
 No CSS framework, icon pack, font service, analytics, or remote asset is used. The dashboard
 uses inline CSS and inline SVG only. No runtime data or secret is fetched from a third party.
+The optional `COSIGNER_LLM_KEY` is read only from the environment or `COSIGNER_HOME/.env`; no
+source file or repository artifact contains a credential. The fresh-clone check installs the
+declared package with `pip install -e .` and runs the full suite and demos without an API key.

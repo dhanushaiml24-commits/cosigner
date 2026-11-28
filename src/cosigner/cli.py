@@ -25,6 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("init", help="create the runtime home, schema and audit key")
     sub.add_parser("status", help="show control state, heartbeat, counts and audit status")
     sub.add_parser("verify-audit", help="verify the tamper-evident audit chain")
+    sub.add_parser("audit-export", help="export the verified audit chain as mode-labeled JSONL")
     ledger_sub = sub.add_parser("ledger", help="owner-only ledger commands")
     ledger_sub.add_argument("action", choices=("import", "show"))
     ledger_sub.add_argument("path", nargs="?", help="CSV file for 'ledger import'")
@@ -108,6 +109,19 @@ def _verify_audit(settings: Settings) -> int:
     for reason in report.reasons:
         print(f"reason={reason}")
     return 0 if report.ok else 1
+
+
+def _audit_export(settings: Settings) -> int:
+    from .audit import AuditError, export_jsonl
+    from .db import Database
+
+    try:
+        path, rows = export_jsonl(settings, Database(settings))
+    except AuditError as exc:
+        print(f"error={redact_text(str(exc))}")
+        return 2
+    print(f"audit_jsonl={path} events={rows} mode={settings.mode}")
+    return 0
 
 
 def _ledger(settings: Settings, args: argparse.Namespace) -> int:
@@ -446,6 +460,8 @@ def dispatch(args: argparse.Namespace, settings: Settings) -> int:
         return _status(settings)
     if args.command == "verify-audit":
         return _verify_audit(settings)
+    if args.command == "audit-export":
+        return _audit_export(settings)
     if args.command == "ledger":
         return _ledger(settings, args)
     if args.command == "run":

@@ -20,14 +20,17 @@ CSRF tokens, and must not be tunneled or reverse-proxied.
 1. Missing, hidden, quoted, conflicting, or non-ASCII variants of a required value hold the
    item; they never trigger payment.
 2. Destination comes only from the owner ledger. A changed bank detail is high-severity
-   `REVIEW_REQUIRED` with no proposal.
+   `REVIEW_REQUIRED` with no proposal. Re-import upserts by `payee_id`, retires old accounts,
+   keeps removed payees inactive, and invalidates approvals whose destination changed;
+   inactive payees are high-severity `REVIEW_REQUIRED`.
 3. Most restrictive decision wins across extraction, validation, ledger, duplicate, and
    budget rules.
 4. No payment without a granted, hash-bound, unexpired, unconsumed approval.
 5. Per-payment cap, daily cap, step budget, cost budget, hard LLM spend cap, effect
    idempotency, and explicit loop detection bound all work.
 6. An unknown payment outcome stays `UNKNOWN` until lookup by idempotency key resolves it.
-   An unreachable sandbox prevents a resend.
+   An unreachable sandbox prevents a resend. A timeout after commit leaves exactly one payment
+   draft and one local settlement; reconciliation reuses that result.
 7. A dirty audit chain stops the supervisor before work proceeds.
 8. `STOP` persists before cancellation and reports exactly one terminal outcome. Resume is
    explicit and reconciles first.
@@ -35,10 +38,12 @@ CSRF tokens, and must not be tunneled or reverse-proxied.
 ## Audit guarantees and limits
 
 Audit rows and state rows commit together. Each row chains SHA-256 over canonical content and
-carries an HMAC; the head sequence and hash are signed so tail truncation is detected. This is
-tamper-evident, not immutable. An attacker with full write access to `COSIGNER_HOME` can delete
-the database or key, but cannot silently alter chained rows or truncate the tail without
-detection on the next verification.
+carries an HMAC; the head sequence and hash are signed so tail truncation is detected. A one-byte
+change to a chained payload makes `verify-audit` fail with `TAMPERED`. This is tamper-evident,
+not immutable. An attacker with full write access to `COSIGNER_HOME` can delete the database or
+key, but cannot silently alter chained rows or truncate the tail without detection on the next
+verification. `audit-export` writes JSONL only after verification succeeds and labels every row
+with the active mode.
 
 Approval tokens are derived with the audit key and never stored; only their digests are.
 Database access alone therefore cannot forge a token. The token is printed once by

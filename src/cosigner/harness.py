@@ -158,7 +158,7 @@ def plain_words(result: CaseResult, trace: dict | None = None) -> str:
         return "Ignored as not a bill (NO_BILL_FIELDS); no payment was drafted."
     if decision == "IGNORE_DUPLICATE":
         return "Ignored as an exact duplicate; no payment was drafted."
-    specific = _guardrail_reasons(result.reasons)
+    specific = tuple(sorted(_guardrail_reasons(result.reasons)))
     if specific:
         return "Stopped at a guardrail because " + ", ".join(specific) + "."
     if decision == "REVIEW_REQUIRED":
@@ -231,7 +231,7 @@ def plain_words(result: CaseResult, trace: dict | None = None, pattern: str | No
         return "Ignored as not a bill (NO_BILL_FIELDS); no payment was drafted."
     if result.decision == "IGNORE_DUPLICATE":
         return "Ignored as an exact duplicate; no payment was drafted."
-    specific = _guardrail_reasons(result.reasons)
+    specific = tuple(sorted(_guardrail_reasons(result.reasons)))
     if trace and trace.get("payment_proposal"):
         effect = "one approval-gated local sandbox draft was prepared; no payment was executed"
     else:

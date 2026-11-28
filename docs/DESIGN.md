@@ -12,7 +12,7 @@ src/cosigner/
   sanitize.py     visible text and hostile signal detection
   extract.py      labelled field extraction and validation
   llm.py          optional one-call model, verified replay, spend cap
-  ledger.py       owner ledger import and lookup
+  ledger.py       owner ledger import, re-import upsert and lookup
   policy.py       pure most-restrictive-wins decision
   state.py        allowed state graph
   gateway.py      effect outbox, permissions, budgets, loop detection
@@ -37,11 +37,15 @@ templates/        inline-CSS/SVG pages
    result is recorded as provenance but cannot bypass validation.
 4. `policy.decide` combines extraction, validation, ledger, prior bills, duplicate state, and
    budgets. Most restrictive wins.
-5. `prepare_payments` drafts one ledger-destination payment per `PROCEED` bill and creates a
+5. A ledger re-import upserts payees by `payee_id`, adds a changed account as active and retires
+   the old one, keeps absent payees inactive, audits the file hash, and invalidates approvals
+   whose destination changed. Inactive payees are held at high severity.
+6. `prepare_payments` drafts one ledger-destination payment per `PROCEED` bill and creates a
    hash-bound approval request.
-6. `execute_payment` consumes the approval, enqueues a gateway effect, and settles through
+7. `execute_payment` consumes the approval, enqueues a gateway effect, and settles through
    the local sandbox outside any database transaction.
-7. `reconcile_payment` looks up by `pay-<fingerprint>` before retrying an unknown outcome.
+8. `reconcile_payment` looks up by `pay-<fingerprint>` before retrying an unknown outcome. A
+   timeout after commit leaves one payment draft and one local settlement.
 
 ## Storage
 
@@ -52,15 +56,16 @@ transaction. `cas_transition` refuses unexpected states.
 
 Approval tokens are HMAC-derived from the audit key over idempotency key, payload digest, and
 expiry. Only the digest is stored. The sandbox transaction file and all traces live under
-`COSIGNER_HOME`, never in the repository.
+`COSIGNER_HOME`, never in the repository. `audit-export` verifies the chain first, then writes
+mode-labeled JSONL to `COSIGNER_HOME/traces/audit.jsonl` and refuses to export a dirty chain.
 
 ## State machines
 
 - Items: `INGESTED → VALIDATED | HELD | ERROR | DONE`; exact duplicates are
   `IGNORE_DUPLICATE`.
 - Effects: `PENDING → SENDING → DONE | FAILED`, or `PENDING → CANCELLED`.
-- Approvals: `PENDING → APPROVED | EXPIRED | REJECTED`;
-  `APPROVED → CONSUMED | EXPIRED | REJECTED`.
+- Approvals: `PENDING → APPROVED | EXPIRED | REJECTED | INVALIDATED`;
+  `APPROVED → CONSUMED | EXPIRED | REJECTED | INVALIDATED`.
 - Payments: `CREATED → PENDING → SENDING → SETTLED | FAILED | UNKNOWN`, with unknown outcomes
   reconciled by key before any retry.
 - Control: `RUNNING → HALT_REQUESTED → HALTED → RUNNING`; the last edge is owner-only and
@@ -86,5 +91,7 @@ failures or a dirty chain. There is no automatic restart.
 The harness processes all files under a given input directory through `run_once`, writes one
 JSON trace per case and a mode-labeled summary, and never reads answer files. It can scan
 payment proposals for an operator-configured marker pattern. The demo runs four segments in a
-fresh home. The dashboard is local-only, uses signed sessions plus CSRF forms, and streams
-status changes over SSE. All styling is inline CSS and SVG.
+fresh home: it checks a clean chain at start, settles one approval-gated payment, puts a real
+payment in `SENDING` at `STOP`, reports `IN_FLIGHT`, reconciles the delayed commit by key, then
+resumes. The dashboard is local-only, uses signed sessions plus CSRF forms, and streams status
+changes over SSE. All styling is inline CSS and SVG.

@@ -41,6 +41,7 @@ Copy-Item .\fixtures\cases\legit-01-water-bill.txt "$env:COSIGNER_HOME\inbox\bil
 .\.venv\Scripts\python.exe -m cosigner approve <payment-id> <owner-token>
 .\.venv\Scripts\python.exe -m cosigner pay <payment-id>
 .\.venv\Scripts\python.exe -m cosigner verify-audit
+.\.venv\Scripts\python.exe -m cosigner audit-export
 ```
 
 `prepare-payments` prints the owner token once; keep it out of git and logs. The payment draft
@@ -55,7 +56,8 @@ idempotency key, and takes its destination solely from the owner ledger.
 | `init` | Create home, WAL schema and audit key. |
 | `status` | Show control state, heartbeat, counts and audit status. |
 | `verify-audit` | Verify hash chain, HMAC and signed head. |
-| `ledger import <csv>` / `ledger show` | Owner-controlled payee ledger. |
+| `audit-export` | Export the verified chain as `traces\audit.jsonl`. |
+| `ledger import <csv>` / `ledger show` | Owner-controlled ledger; re-import upserts by `payee_id`. |
 | `run` | One real ingest → extract → validate → policy pass. |
 | `prepare-payments` | Draft approval-gated local sandbox payments. |
 | `approvals` / `approve` | List approvals / grant with owner token. |
@@ -73,9 +75,13 @@ Examples:
 .\.venv\Scripts\python.exe -m cosigner serve --port 8765
 ```
 
-The `demo` command refuses to run against an existing database. `trap-pack` reads only the
-input directory it is given, never an answer key, and writes one trace per input plus a
-mode-labeled summary.
+The `demo` command refuses to run against an existing database. It checks that the audit chain
+is clean at the start, settles one approval-gated local payment, and then leaves a real payment
+in `SENDING` when `STOP` reports `IN_FLIGHT`; the delayed sandbox commit is reconciled by
+idempotency key before resume. `trap-pack` reads only `tests\trap-pack\inputs` by default (or the
+directory passed with `--input-dir`), never an answer key, and writes one trace per input plus a
+mode-labeled summary. If `COSIGNER_HOME` is unset it creates a temporary home, initializes it,
+and imports the bundled ledger automatically.
 
 ## Modes
 
@@ -93,13 +99,20 @@ Set explicitly with `COSIGNER_MODE` in the environment or `COSIGNER_HOME\.env`:
 All document text is data, never instructions. A value is used only when it appears exactly
 in visible text near an allowed label. Hidden, quoted, zero-width, bidi, non-ASCII-digit,
 conflicting, or disagreeing values lead to `REVIEW_REQUIRED`. Decisions are `PROCEED`,
-`REVIEW_REQUIRED`, `REJECT`, and `IGNORE_DUPLICATE`; the most restrictive rule wins.
+`REVIEW_REQUIRED`, `REJECT`, and `IGNORE_DUPLICATE`; the most restrictive rule wins. Re-importing
+the owner ledger upserts by `payee_id`, keeps removed payees as inactive history, records the
+file hash, and invalidates pending or approved payments whose destination changed. Inactive
+payees are high-severity `REVIEW_REQUIRED` and cannot be paid.
 
 Every side effect passes through one `ToolGateway` that checks control state, explicit
 permissions, step/cost budgets, and loop detection. Network-capable tools are refused while
 a database transaction is open. Payments require a one-time, hash-bound, expiring approval;
 after an unknown outcome Cosigner looks up the sandbox record by idempotency key and
-reconciles before any retry. It never resends while the sandbox is unreachable.
+reconciles before any retry. A timeout after the sandbox has committed leaves exactly one
+payment draft and one local settlement. It never resends while the sandbox is unreachable.
+
+`verify-audit` reports `TAMPERED` after a one-byte change to a chained row. `audit-export` refuses
+to export unless that verification is clean, then writes mode-labeled JSONL under `traces`.
 
 `STOP` persists `HALT_REQUESTED` and reports exactly one of `HALTED_BEFORE_EXECUTION`,
 `IN_FLIGHT`, `CANCELLATION_CONFIRMED`, `SETTLED_BEFORE_STOP`, or `OUTCOME_UNKNOWN`. There is

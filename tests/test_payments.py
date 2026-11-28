@@ -171,11 +171,25 @@ def test_unknown_outcome_is_reconciled_by_key_before_retry(settings, db, key, le
     with pytest.raises(PaymentError, match="reconcile"):
         execute_payment(settings, db, key, gateway, UncertainSandbox(settings), payment_id)
 
-    # Reconciliation looks up the original result by idempotency key.
+    # Reconciliation looks up the original result by idempotency key; no retry creates
+    # a second payment or a second local settlement after the timeout-after-commit.
+    conn = sqlite3.connect(str(settings.db_path))
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM payments").fetchone()[0] == 1
+    finally:
+        conn.close()
     assert len(LocalSandbox(settings).records()) == 1
     reconciled = reconcile_payment(settings, db, key, LocalSandbox(settings), payment_id)
     assert reconciled == {"payment_id": payment_id, "state": SETTLED, "resolved": True}
     assert load_payment(db, payment_id).state == PaymentState.SETTLED.value
+    with pytest.raises(PaymentError, match="reconcile"):
+        execute_payment(settings, db, key, gateway, LocalSandbox(settings), payment_id)
+    conn = sqlite3.connect(str(settings.db_path))
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM payments").fetchone()[0] == 1
+    finally:
+        conn.close()
+    assert len(LocalSandbox(settings).records()) == 1
 
 
 def test_unresolved_payment_stays_unknown(settings, db, key, ledger) -> None:

@@ -43,7 +43,10 @@ def test_demo_runs_four_segments(settings) -> None:
     assert segments[0]["outcome"] == "PROCEED"
     assert segments[1]["outcome"] in {"REVIEW_REQUIRED", "REJECT"}
     assert segments[2]["outcome"] == "SETTLED"
-    assert segments[3]["outcome"] == "CANCELLATION_CONFIRMED"
+    assert segments[3]["outcome"] == "IN_FLIGHT"
+    assert segments[3]["detail"]["state_at_stop"] == "SENDING"
+    assert segments[3]["detail"]["halt_outcome"] == "IN_FLIGHT"
+    assert segments[3]["detail"]["final_payment_state"] == "SETTLED"
     assert segments[3]["detail"]["final_control"] == "RUNNING"
     assert all(segment["mode"] == "RULES_ONLY" for segment in segments)
 
@@ -59,6 +62,7 @@ def test_demo_transcript_is_mode_labeled_and_never_contains_a_token(settings) ->
     assert '"token"' not in raw.lower()
     data = json.loads(raw)
     assert data["mode"] == "RULES_ONLY"
+    assert data["audit_clean_at_start"] == "CLEAN"
     assert len(data["segments"]) == 4
 
     payment = data["segments"][2]["detail"]
@@ -101,7 +105,7 @@ def test_cli_demo_prints_four_segments_and_refuses_a_second_run(home: Path) -> N
     assert "segment=rules_only_intake outcome=PROCEED" in result.stdout
     assert "segment=hostile_fail_closed" in result.stdout
     assert "segment=approval_gated_sandbox_payment outcome=SETTLED" in result.stdout
-    assert "segment=stop_and_resume outcome=CANCELLATION_CONFIRMED" in result.stdout
+    assert "segment=stop_and_resume outcome=IN_FLIGHT" in result.stdout
     assert (home / "demo" / "transcript.json").is_file()
     assert run_cli(home, "verify-audit").returncode == 0
 

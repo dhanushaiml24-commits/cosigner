@@ -33,7 +33,11 @@ A changed bank detail is high severity and never produces a payment proposal.
 ## Ledger and payments
 
 The owner ledger is the only source of payee identity, allowed domain, destination account,
-currency, and expected amount range. Runtime never edits ledger bytes.
+currency, and expected amount range. Runtime never edits ledger bytes. A re-import upserts by
+`payee_id`: a changed account is added as the new active account while the old account becomes
+inactive, removed payees stay in history as inactive, the file hash is audited, and pending or
+approved approvals tied to a changed destination are invalidated. Inactive payees are high
+severity `REVIEW_REQUIRED`; no payment draft is created for them.
 
 A payment draft is created only for a `PROCEED` bill. Its idempotency key is
 `pay-<bill fingerprint>`. The owner receives a token derived by HMAC from the audit key over
@@ -44,14 +48,17 @@ text. Every draft is marked automated and local-sandbox-only.
 Execution goes through the single `ToolGateway`, which checks control state, permissions,
 step and cost budgets, and loop detection. The local sandbox call happens outside any
 database transaction. An uncertain result becomes `UNKNOWN`; the reconciler looks up the
-idempotency key before any retry, and an unreachable sandbox prevents a resend.
+idempotency key before any retry, and an unreachable sandbox prevents a resend. A timeout
+after commit still leaves one payment draft and one local settlement; the reconciled result is
+reused instead of sending again.
 
 ## Modes
 
 `RULES_ONLY` is the default and needs no credentials. `REPLAY` uses hash-verified recorded
 outputs and is always labelled replay. `LIVE_LLM` is optional and capped; it is selected
 only when explicitly configured with a local key. The active mode is recorded in every audit
-event and trace and shown in the dashboard banner.
+event and trace and shown in the dashboard banner. `audit-export` writes the verified,
+mode-labeled chain as JSONL under `traces` and refuses to run when verification fails.
 
 ## Kill switch
 

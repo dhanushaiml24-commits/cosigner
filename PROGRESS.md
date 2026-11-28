@@ -30,9 +30,9 @@ NEXT: all checkpoints complete
 - [x] T7 Redact secret-looking values everywhere
 - [x] T8 Trap Pack run into the repo with RESULTS.md and canary/secret checks
 - [x] T9 Ledger re-import upsert, inactive payees and approval invalidation
-- [ ] T10 Docs, demo, audit export and final checks
+- [x] T10 Docs, demo, audit export and final checks
 
-NEXT: T10 Docs, demo, audit export and final checks
+NEXT: all checkpoints complete
 
 ## NOTES
 
