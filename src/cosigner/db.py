@@ -243,7 +243,24 @@ class Database:
                 ("0" * 64, head_hmac_value(key, 0, "0" * 64)),
             )
             if conn.execute("SELECT COUNT(*) FROM audit_log").fetchone()[0] == 0:
-                append_event(conn, key, "system", "INIT", "control", "1", {"schema": SCHEMA_VERSION})
+                append_event(
+                    conn, key, "system", "INIT", "control", "1",
+                    {"schema": SCHEMA_VERSION, "mode": self.settings.mode},
+                )
+
+    def current_state(self, table: str, entity_id: Any) -> str | None:
+        """Read one entity's state column outside a transaction."""
+        if table not in STATE_COLUMNS:
+            raise ValueError("unsupported transition table")
+        column, id_column = STATE_COLUMNS[table]
+        conn = self.connect()
+        try:
+            row = conn.execute(
+                f"SELECT {column} FROM {table} WHERE {id_column} = ?", (entity_id,)
+            ).fetchone()
+            return None if row is None else str(row[0])
+        finally:
+            conn.close()
 
     def control_state(self) -> str:
         conn = self.connect()
@@ -263,6 +280,7 @@ def cas_transition(
     new: str,
     actor: str,
     reason: str = "",
+    mode: str = "",
 ) -> int:
     """Compare-and-set a state column, writing transition and audit rows in one txn."""
     from .audit import append_event
@@ -285,6 +303,9 @@ def cas_transition(
     )
     if cur.rowcount != 1:
         raise StateConflict("state changed concurrently")
+    transition_payload: dict[str, str] = {"from": expected, "to": new, "reason": reason}
+    if mode:
+        transition_payload["mode"] = mode
     seq = append_event(
         conn,
         key,
@@ -292,7 +313,7 @@ def cas_transition(
         "TRANSITION",
         table,
         str(entity_id),
-        {"from": expected, "to": new, "reason": reason},
+        transition_payload,
     )
     conn.execute(
         "INSERT INTO transitions(entity, entity_id, from_state, to_state, reason, actor, created_at, audit_seq)"
