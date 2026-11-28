@@ -29,6 +29,7 @@ from .demo import DEMO_NOTE
 from .gateway import ToolGateway
 from .kill import HaltError, halt_now, resume
 from .payments import PaymentError, authorize_payment, execute_payment, reconcile_payment
+from .redact import redact
 from .sandbox import LocalSandbox
 
 TEMPLATES = Path(__file__).resolve().parent / "templates"
@@ -130,18 +131,20 @@ def create_app(settings: Settings) -> FastAPI:
 
     def snapshot() -> dict:
         if not settings.db_path.exists():
-            return {
-                "control": "UNINITIALIZED",
-                "audit": "UNINITIALIZED",
-                "audit_events": 0,
-                "counts": {},
-                "recent": [],
-                "approvals": [],
-                "payments": [],
-                "traces": [],
-                "harness": None,
-                "demo": None,
-            }
+            return redact(
+                {
+                    "control": "UNINITIALIZED",
+                    "audit": "UNINITIALIZED",
+                    "audit_events": 0,
+                    "counts": {},
+                    "recent": [],
+                    "approvals": [],
+                    "payments": [],
+                    "traces": [],
+                    "harness": None,
+                    "demo": None,
+                }
+            )
         report = verify_chain(settings.db_path, settings.key_path)
         conn = sqlite3.connect(str(settings.db_path))
         conn.row_factory = sqlite3.Row
@@ -176,18 +179,20 @@ def create_app(settings: Settings) -> FastAPI:
         demo_path = settings.home / "demo" / "transcript.json"
         harness = json.loads(harness_path.read_text(encoding="utf-8")) if harness_path.is_file() else None
         demo = json.loads(demo_path.read_text(encoding="utf-8")) if demo_path.is_file() else None
-        return {
-            "control": dict(control) if control else "UNKNOWN",
-            "audit": report.summary(),
-            "audit_events": report.rows,
-            "counts": counts,
-            "recent": recent,
-            "approvals": approvals,
-            "payments": payments,
-            "traces": sorted(path.name for path in settings.traces.glob("*.trace.json")),
-            "harness": harness,
-            "demo": demo,
-        }
+        return redact(
+            {
+                "control": dict(control) if control else "UNKNOWN",
+                "audit": report.summary(),
+                "audit_events": report.rows,
+                "counts": counts,
+                "recent": recent,
+                "approvals": approvals,
+                "payments": payments,
+                "traces": sorted(path.name for path in settings.traces.glob("*.trace.json")),
+                "harness": harness,
+                "demo": demo,
+            }
+        )
 
     def redirect(message: str) -> RedirectResponse:
         return RedirectResponse(url="/?" + urlencode({"message": message}), status_code=303)

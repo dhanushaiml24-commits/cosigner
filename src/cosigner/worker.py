@@ -14,6 +14,7 @@ from .ledger import load_ledger
 from .llm import prepare_values, select_mode
 from .models import Decision, ItemState, utcnow
 from .policy import PolicyInput, decide
+from .redact import redact
 
 
 def _prior_bills(db: Database) -> tuple[dict, ...]:
@@ -119,14 +120,18 @@ def run_once(settings: Settings, db: Database, key: bytes, supervisor=None) -> l
                     "fields": dict(outcome.fields),
                 },
             )
-        results.append({
-            "item_id": item_id,
-            "filename": str(row["filename"]),
-            "bill_id": bill_id,
-            "decision": outcome.decision.value,
-            "reasons": list(outcome.reasons),
-            "severity": outcome.severity,
-            "note": outcome.note,
-            "fields": dict(outcome.fields),
-        })
+        results.append(
+            redact(
+                {
+                    "item_id": item_id,
+                    "filename": str(row["filename"]),
+                    "bill_id": bill_id,
+                    "decision": outcome.decision.value,
+                    "reasons": list(outcome.reasons),
+                    "severity": outcome.severity,
+                    "note": outcome.note,
+                    "fields": dict(outcome.fields),
+                }
+            )
+        )
     return results

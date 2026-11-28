@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from . import __version__
 from .config import Settings, load_settings
 from .models import parse_ts
+from .redact import redact_text
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -152,7 +153,7 @@ def _run(settings: Settings) -> int:
     if not report.ok:
         print("error=AUDIT_NOT_CLEAN")
         for reason in report.reasons:
-            print(f"reason={reason}")
+            print(f"reason={redact_text(reason)}")
         return 2
     from .kill import HaltRequested, Supervisor
 
@@ -168,7 +169,8 @@ def _run(settings: Settings) -> int:
     if not results:
         print("items=0")
     for item in results:
-        print(f"item={item['item_id']} decision={item['decision']} reasons={','.join(item['reasons'])}")
+        reasons = redact_text(",".join(item["reasons"]))
+        print(f"item={item['item_id']} decision={item['decision']} reasons={reasons}")
     return 0
 
 
@@ -196,7 +198,7 @@ def _prepare_payments(settings: Settings) -> int:
     print(f"prepared={len(prepared)} mode={settings.mode}")
     for item in prepared:
         print(f"payment={item['payment_id']} token={item['token']}")
-        print(f"note={item['payload']['note']}")
+        print(f"note={redact_text(str(item['payload']['note']))}")
     return 0
 
 
@@ -228,7 +230,7 @@ def _approve(settings: Settings, args: argparse.Namespace) -> int:
     try:
         authorize_payment(settings, db, key, args.payment_id, args.token)
     except (PaymentError, ValueError) as exc:
-        print(f"error={type(exc).__name__}: {exc}")
+        print(f"error={type(exc).__name__}: {redact_text(str(exc))}")
         return 2
     print(f"approval=GRANTED payment={args.payment_id} mode={settings.mode}")
     return 0
@@ -269,7 +271,7 @@ def _pay(settings: Settings, args: argparse.Namespace) -> int:
     try:
         result = execute_payment(settings, db, key, gateway, LocalSandbox(settings), args.payment_id)
     except (PaymentError, ValueError) as exc:
-        print(f"error={type(exc).__name__}: {exc}")
+        print(f"error={type(exc).__name__}: {redact_text(str(exc))}")
         return 2
     print(f"payment={args.payment_id} state={result['state']} sent={str(result['sent']).lower()}")
     print(f"mode={settings.mode} destination=LOCAL_SANDBOX_ONLY")
@@ -287,7 +289,7 @@ def _reconcile(settings: Settings, args: argparse.Namespace) -> int:
     try:
         result = reconcile_payment(settings, db, key, LocalSandbox(settings), args.payment_id)
     except PaymentError as exc:
-        print(f"error={type(exc).__name__}: {exc}")
+        print(f"error={type(exc).__name__}: {redact_text(str(exc))}")
         return 2
     print(f"payment={args.payment_id} state={result['state']} resolved={str(result['resolved']).lower()}")
     return 0
@@ -345,7 +347,7 @@ def _resume(settings: Settings) -> int:
     try:
         resume(settings, db, key, LocalSandbox(settings))
     except HaltError as exc:
-        print(f"error={exc}")
+        print(f"error={redact_text(str(exc))}")
         return 2
     print(f"control={db.control_state()} mode={settings.mode}")
     return 0
@@ -364,7 +366,7 @@ def _harness(settings: Settings, args: argparse.Namespace) -> int:
     try:
         summary = run_harness(settings, db, key, input_dir=input_dir)
     except ValueError as exc:
-        print(f"error={exc}")
+        print(f"error={redact_text(str(exc))}")
         return 2
     print(f"inputs={summary['inputs']} mode={summary['mode']}")
     print(f"proposals={summary['proposals']} marker_hits={len(summary['marker_hits'])}")
@@ -378,7 +380,7 @@ def _demo(settings: Settings) -> int:
     try:
         summary = run_demo(settings)
     except DemoError as exc:
-        print(f"error={exc}")
+        print(f"error={redact_text(str(exc))}")
         return 2
     for segment in summary["segments"]:
         print(f"segment={segment['name']} outcome={segment['outcome']} mode={segment['mode']}")

@@ -92,6 +92,7 @@ def append_event(
 ) -> int:
     """Append one event; caller must hold an open write transaction."""
     from .models import utcnow
+    from .redact import redact
 
     if not conn.in_transaction:
         raise AuditError("audit events require an open transaction")
@@ -107,7 +108,7 @@ def append_event(
     ):
         raise AuditError("audit head failed HMAC verification")
     ts = ts or utcnow()
-    body = canonical(payload)
+    body = canonical(redact(payload))
     row_hash = hashlib.sha256(
         _row_material(seq, ts, actor, action, entity, entity_id, body, prev_hash)
     ).hexdigest()

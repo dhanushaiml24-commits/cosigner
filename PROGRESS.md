@@ -27,12 +27,12 @@ NEXT: all checkpoints complete
 - [x] T4 Broader visible-label vocabulary and UNKNOWN_PAYEE details
 - [x] T5 Arithmetic consistency checks with AMOUNT_MISMATCH
 - [x] T6 Malformed structured input and conflicting-source reporting
-- [ ] T7 Redact secret-looking values everywhere
+- [x] T7 Redact secret-looking values everywhere
 - [ ] T8 Trap Pack run into the repo with RESULTS.md and canary/secret checks
 - [ ] T9 Ledger re-import upsert, inactive payees and approval invalidation
 - [ ] T10 Docs, demo, audit export and final checks
 
-NEXT: T7 Redact secret-looking values everywhere
+NEXT: T8 Trap Pack run into the repo with RESULTS.md and canary/secret checks
 
 ## NOTES
 

@@ -19,6 +19,7 @@ from .gateway import ToolGateway
 from .kill import halt_now, resume
 from .ledger import import_ledger
 from .models import ControlState, Decision, PaymentState, utcnow
+from .redact import redact
 from .payments import (
     PaymentError,
     authorize_payment,
@@ -174,6 +175,7 @@ def run_demo(settings: Settings) -> dict:
     demo_dir.mkdir(parents=True, exist_ok=True)
     output = demo_dir / "transcript.json"
     tmp = demo_dir / "transcript.json.tmp"
-    tmp.write_text(json.dumps(transcript, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    safe = redact(transcript)
+    tmp.write_text(json.dumps(safe, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, output)
-    return {"transcript": str(output), **transcript}
+    return {"transcript": str(output), **safe}

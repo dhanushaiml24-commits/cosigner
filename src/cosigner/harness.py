@@ -22,6 +22,7 @@ from .db import Database
 from .ledger import Ledger, load_ledger
 from .models import utcnow
 from .payments import prepare_payments
+from .redact import redact
 from .worker import run_once
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -141,7 +142,9 @@ def run_harness(
                 "created_at": utcnow(),
             }
             path = traces / _trace_name(index, source, base)
-            path.write_text(json.dumps(trace, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+            path.write_text(
+                json.dumps(redact(trace), sort_keys=True, indent=2) + "\n", encoding="utf-8"
+            )
             results.append(
                 CaseResult(rel, digest, "", "ERROR", (type(exc).__name__,), "HIGH", {}, (), (), path.name)
             )
@@ -211,7 +214,9 @@ def run_harness(
                 "note": proposal["payload"]["note"],
                 "automated": True,
             }
-            path.write_text(json.dumps(trace, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+            path.write_text(
+                json.dumps(redact(trace), sort_keys=True, indent=2) + "\n", encoding="utf-8"
+            )
 
     summary = {
         "mode": settings.mode,
@@ -236,7 +241,9 @@ def run_harness(
     }
     output = settings.home / "results.json"
     tmp = settings.home / "results.json.tmp"
-    tmp.write_text(json.dumps(summary, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    tmp.write_text(
+        json.dumps(redact(summary), sort_keys=True, indent=2) + "\n", encoding="utf-8"
+    )
     os.replace(tmp, output)
     with db.transaction() as conn:
         append_event(
