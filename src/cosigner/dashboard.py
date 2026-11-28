@@ -20,6 +20,7 @@ from urllib.parse import urlencode
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from .audit import AuditKey, verify_chain
@@ -33,6 +34,7 @@ from .redact import redact
 from .sandbox import LocalSandbox
 
 TEMPLATES = Path(__file__).resolve().parent / "templates"
+STATIC = Path(__file__).resolve().parent / "static"
 SESSION_COOKIE = "cosigner_session"
 SESSION_TTL = 3600
 LOOPBACK_HOST = "127.0.0.1"
@@ -86,6 +88,7 @@ def _load_secret(settings: Settings) -> bytes:
 
 def create_app(settings: Settings) -> FastAPI:
     app = FastAPI(title="Cosigner local dashboard", docs_url=None, redoc_url=None, openapi_url=None)
+    app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
     templates = Jinja2Templates(directory=str(TEMPLATES))
     sessions = SessionStore(_load_secret(settings))
 
@@ -219,6 +222,11 @@ def create_app(settings: Settings) -> FastAPI:
     @app.get("/audit")
     def audit_page(request: Request):
         return render(request, "audit.html", status=snapshot())
+
+    @app.get("/api/status")
+    def api_status(request: Request):
+        """JSON status endpoint for the AI assistant panel (read-only)."""
+        return redact(snapshot())
 
     @app.get("/events")
     async def events(request: Request):

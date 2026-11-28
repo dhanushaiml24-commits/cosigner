@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="orb-g1" cx="40%" cy="35%" r="55%">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.6"/>
+      <stop offset="40%" stop-color="#8b5cf6" stop-opacity="0.3"/>
+      <stop offset="70%" stop-color="#22d3ee" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#060a14" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb-g2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="transparent"/>
+    </radialGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <circle cx="100" cy="100" r="90" fill="url(#orb-g2)" filter="url(#glow)"/>
+  <circle cx="100" cy="100" r="70" fill="url(#orb-g1)" filter="url(#glow)"/>
+  <circle cx="100" cy="100" r="60" fill="none" stroke="#60a5fa" stroke-width="0.5" stroke-opacity="0.3">
+    <animateTransform attributeName="transform" type="rotate" from="0 100 100" to="360 100 100" dur="20s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="100" cy="100" r="45" fill="none" stroke="#8b5cf6" stroke-width="0.5" stroke-opacity="0.2" stroke-dasharray="4 8">
+    <animateTransform attributeName="transform" type="rotate" from="360 100 100" to="0 100 100" dur="30s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="80" cy="80" r="8" fill="#60a5fa" fill-opacity="0.15" filter="url(#glow)"/>
+</svg>

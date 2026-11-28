@@ -1,87 +1,287 @@
 {% extends "base.html" %}
 {% block title %}Overview{% endblock %}
+{% block topbar_title %}Overview{% endblock %}
+{% block topbar_breadcrumb %}System control & analytics{% endblock %}
 {% block content %}
 {% set control_state = status.control.state if status.control is mapping else status.control %}
-<h1>Local control overview</h1>
-<div class="grid">
-  <section class="card">
-    <h2>Control</h2>
-    <p><span class="badge {% if control_state == 'RUNNING' %}good{% elif control_state == 'HALTED' %}bad{% else %}warn{% endif %}" id="live-control">{{ control_state }}</span></p>
+
+<!-- Hero Section with 3D AI Orb -->
+<section class="hero-section reveal">
+  <div class="hero-content">
+    <div class="hero-text">
+      <h1>Welcome to Cosigner</h1>
+      <p>AI-powered bill and renewal automation with fail-closed security. Local sandbox payments, tamper-evident audit, and owner-gated approvals.</p>
+      <div class="hero-controls">
+        <form method="post" action="/control/stop" style="display:inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button type="submit" class="btn btn-danger">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            STOP
+          </button>
+        </form>
+        <form method="post" action="/control/resume" style="display:inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button type="submit" class="btn btn-success">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Owner Resume
+          </button>
+        </form>
+      </div>
+    </div>
+    <div class="ai-orb-container">
+      <div class="ai-orb">
+        <div class="orb-ring"></div>
+        <div class="orb-ring"></div>
+        <div class="orb-ring"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Stats Grid -->
+<div class="stats-grid">
+  <div class="stat-card tilt-card reveal">
+    <div class="stat-header">
+      <span class="stat-label">Control State</span>
+      <div class="stat-icon blue">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </div>
+    </div>
+    <div>
+      <span class="badge {% if control_state == 'RUNNING' %}badge-good{% elif control_state == 'HALTED' %}badge-bad{% else %}badge-warn{% endif %}" id="live-control">
+        <span class="badge-dot"></span>
+        {{ control_state }}
+      </span>
+    </div>
     {% if status.control is mapping %}
-      <p class="muted">Heartbeat: <span class="value">{{ status.control.heartbeat_at }}</span></p>
-      <p class="muted">Reason: {{ status.control.halt_reason or '-' }} · Outcome: {{ status.control.halt_outcome or '-' }}</p>
+    <div class="stat-change">Heartbeat: {{ status.control.heartbeat_at or '-' }}</div>
     {% endif %}
-    <form method="post" action="/control/stop">
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      <button type="submit">STOP</button>
-    </form>
-    <form method="post" action="/control/resume">
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      <button class="secondary" type="submit">Owner resume</button>
-    </form>
-  </section>
+  </div>
 
-  <section class="card">
-    <h2>Audit chain</h2>
-    <p><span class="badge {% if status.audit == 'CLEAN' %}good{% else %}warn{% endif %}">{{ status.audit }}</span></p>
-    <p class="muted">{{ status.audit_events }} chained events · SQLite WAL is the sole audit authority.</p>
-    <p class="muted">Traces: {{ status.traces|length }} · Server: {{ local_host }}</p>
-  </section>
+  <div class="stat-card tilt-card reveal">
+    <div class="stat-header">
+      <span class="stat-label">Items Processed</span>
+      <div class="stat-icon cyan">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      </div>
+    </div>
+    <div class="stat-value" id="count-items" data-counter="{{ status.counts.get('items', 0) }}">{{ status.counts.get('items', 0) }}</div>
+    <div class="stat-change">Total items ingested</div>
+  </div>
 
-  <section class="card">
-    <h2>Counts</h2>
-    <table><tbody>
-      {% for name, value in status.counts.items() %}
-      <tr><th>{{ name }}</th><td class="value">{{ value }}</td></tr>
-      {% endfor %}
-    </tbody></table>
-  </section>
+  <div class="stat-card tilt-card reveal">
+    <div class="stat-header">
+      <span class="stat-label">Bills Extracted</span>
+      <div class="stat-icon violet">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+      </div>
+    </div>
+    <div class="stat-value" id="count-bills" data-counter="{{ status.counts.get('bills', 0) }}">{{ status.counts.get('bills', 0) }}</div>
+    <div class="stat-change">From local extraction</div>
+  </div>
 
-  <section class="card wide">
-    <h2>Approval-gated local sandbox payment</h2>
-    <p class="muted">Destination comes only from the owner ledger. Never a bank, never real money. Mode: {{ mode }}.</p>
-    <form method="post" action="/approve">
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      <div><label>Payment id</label><input name="payment_id" required></div>
-      <div><label>Owner token</label><input name="token" type="password" required autocomplete="off"></div>
-      <button type="submit">Approve</button>
-    </form>
-    <form method="post" action="/pay">
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      <div><label>Payment id</label><input name="payment_id" required></div>
-      <button type="submit">Settle in sandbox</button>
-    </form>
-    <form method="post" action="/reconcile">
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      <div><label>Payment id</label><input name="payment_id" required></div>
-      <button class="secondary" type="submit">Reconcile by key</button>
-    </form>
-  </section>
+  <div class="stat-card tilt-card reveal">
+    <div class="stat-header">
+      <span class="stat-label">Approvals</span>
+      <div class="stat-icon warn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      </div>
+    </div>
+    <div class="stat-value" id="count-approvals" data-counter="{{ status.counts.get('approvals', 0) }}">{{ status.counts.get('approvals', 0) }}</div>
+    <div class="stat-change">Owner-gated tokens</div>
+  </div>
 
-  <section class="card wide">
-    <h2>Recent audit events</h2>
-    <table>
-      <thead><tr><th>Seq</th><th>Action</th><th>Entity</th><th>Id</th><th>Time</th></tr></thead>
-      <tbody>
-        {% for row in status.recent %}
-        <tr><td class="value">{{ row.seq }}</td><td>{{ row.action }}</td><td>{{ row.entity }}</td><td class="value">{{ row.entity_id }}</td><td class="muted">{{ row.ts }}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </section>
+  <div class="stat-card tilt-card reveal">
+    <div class="stat-header">
+      <span class="stat-label">Payments</span>
+      <div class="stat-icon green">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+      </div>
+    </div>
+    <div class="stat-value" id="count-payments" data-counter="{{ status.counts.get('payments', 0) }}">{{ status.counts.get('payments', 0) }}</div>
+    <div class="stat-change">Local sandbox only</div>
+  </div>
 
-  {% if status.harness %}
-  <section class="card wide">
-    <h2>Trap Pack harness</h2>
-    <p class="muted">Mode {{ status.harness.mode }} · inputs {{ status.harness.inputs }} · proposals {{ status.harness.proposals }} · marker hits {{ status.harness.marker_hits|length }}</p>
-  </section>
-  {% endif %}
-
-  {% if status.demo %}
-  <section class="card wide">
-    <h2>Demo</h2>
-    <p class="muted">Mode {{ status.demo.mode }} · {{ status.demo.segments|length }} real-code segments · audit {{ status.demo.audit.status }}</p>
-  </section>
-  {% endif %}
+  <div class="stat-card tilt-card reveal">
+    <div class="stat-header">
+      <span class="stat-label">Audit Chain</span>
+      <div class="stat-icon {% if status.audit == 'CLEAN' %}green{% else %}warn{% endif %}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+    </div>
+    <div>
+      <span class="badge {% if status.audit == 'CLEAN' %}badge-good{% else %}badge-warn{% endif %}">
+        <span class="badge-dot"></span>
+        {{ status.audit }}
+      </span>
+    </div>
+    <div class="stat-change">{{ status.audit_events }} events · {{ status.traces|length }} traces</div>
+  </div>
 </div>
+
+<!-- Content Grid -->
+<div class="content-grid">
+  <!-- Payment Controls -->
+  <div class="glass-card full-width reveal">
+    <div class="card-header">
+      <div class="card-title">
+        <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        Approval-gated local sandbox payment
+      </div>
+      <span class="badge badge-neutral">Mode: {{ mode }}</span>
+    </div>
+    <div class="card-body">
+      <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 16px;">
+        Destination comes only from the owner ledger. Never a bank, never real money. Mode: {{ mode }}.
+      </p>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
+        <form method="post" action="/approve" style="padding: 16px; border-radius: var(--radius-md); background: rgba(74, 222, 128, 0.04); border: 1px solid rgba(74, 222, 128, 0.1);">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <div style="font-size: 13px; font-weight: 600; color: var(--status-good); margin-bottom: 12px;">Approve Payment</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Payment id</label>
+              <input class="form-input" name="payment_id" required placeholder="Enter payment ID">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Owner token</label>
+              <input class="form-input" name="token" type="password" required autocomplete="off" placeholder="One-time token">
+            </div>
+            <button type="submit" class="btn btn-success btn-sm">Approve</button>
+          </div>
+        </form>
+
+        <form method="post" action="/pay" style="padding: 16px; border-radius: var(--radius-md); background: rgba(59, 130, 246, 0.04); border: 1px solid rgba(59, 130, 246, 0.1);">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <div style="font-size: 13px; font-weight: 600; color: var(--accent-blue); margin-bottom: 12px;">Settle in Sandbox</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Payment id</label>
+              <input class="form-input" name="payment_id" required placeholder="Enter payment ID">
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Settle in sandbox</button>
+          </div>
+        </form>
+
+        <form method="post" action="/reconcile" style="padding: 16px; border-radius: var(--radius-md); background: rgba(139, 92, 246, 0.04); border: 1px solid rgba(139, 92, 246, 0.1);">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <div style="font-size: 13px; font-weight: 600; color: var(--accent-violet); margin-bottom: 12px;">Reconcile</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Payment id</label>
+              <input class="form-input" name="payment_id" required placeholder="Enter payment ID">
+            </div>
+            <button type="submit" class="btn btn-secondary btn-sm">Reconcile by key</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Audit Events -->
+  <div class="glass-card full-width reveal">
+    <div class="card-header">
+      <div class="card-title">
+        <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Recent audit events
+      </div>
+      <span class="badge badge-neutral">{{ status.recent|length }} latest</span>
+    </div>
+    <div class="card-body" style="padding: 0;">
+      {% if status.recent %}
+      <table class="data-table">
+        <thead><tr><th>Seq</th><th>Action</th><th>Entity</th><th>Id</th><th>Time</th></tr></thead>
+        <tbody>
+          {% for row in status.recent %}
+          <tr>
+            <td class="mono">{{ row.seq }}</td>
+            <td><span class="badge badge-info" style="font-size:11px">{{ row.action }}</span></td>
+            <td>{{ row.entity }}</td>
+            <td class="mono">{{ row.entity_id }}</td>
+            <td style="color: var(--text-tertiary); font-size: 12px;">{{ row.ts }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">
+        <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <h3>No events yet</h3>
+        <p>Audit events will appear here after system initialization.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if status.control is mapping %}
+  <!-- Control Details -->
+  <div class="glass-card reveal">
+    <div class="card-header">
+      <div class="card-title">
+        <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        Control Details
+      </div>
+    </div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px;">
+        <div style="color:var(--text-tertiary)">Heartbeat</div><div class="mono">{{ status.control.heartbeat_at or '-' }}</div>
+        <div style="color:var(--text-tertiary)">Halt Reason</div><div>{{ status.control.halt_reason or '-' }}</div>
+        <div style="color:var(--text-tertiary)">Halt Outcome</div><div>{{ status.control.halt_outcome or '-' }}</div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Counts -->
+  <div class="glass-card reveal">
+    <div class="card-header">
+      <div class="card-title">
+        <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+        System Counts
+      </div>
+    </div>
+    <div class="card-body" style="padding: 0;">
+      <table class="data-table">
+        <tbody>
+          {% for name, value in status.counts.items() %}
+          <tr>
+            <th style="text-transform:capitalize">{{ name }}</th>
+            <td class="mono" style="text-align:right;font-weight:600">{{ value }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% if status.harness %}
+<div class="glass-card full-width reveal" style="margin-bottom: 20px;">
+  <div class="card-header">
+    <div class="card-title">
+      <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+      Trap Pack harness
+    </div>
+  </div>
+  <div class="card-body">
+    <p style="color: var(--text-secondary); font-size: 13px;">Mode {{ status.harness.mode }} · inputs {{ status.harness.inputs }} · proposals {{ status.harness.proposals }} · marker hits {{ status.harness.marker_hits|length }}</p>
+  </div>
+</div>
+{% endif %}
+
+{% if status.demo %}
+<div class="glass-card full-width reveal">
+  <div class="card-header">
+    <div class="card-title">
+      <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+      Demo
+    </div>
+  </div>
+  <div class="card-body">
+    <p style="color: var(--text-secondary); font-size: 13px;">Mode {{ status.demo.mode }} · {{ status.demo.segments|length }} real-code segments · audit {{ status.demo.audit.status }}</p>
+  </div>
+</div>
+{% endif %}
+
 {% endblock %}

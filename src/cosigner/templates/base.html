@@ -4,70 +4,160 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Cosigner{% endblock %} - local dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/cosigner.css">
+  <!-- Fallback inline critical vars for offline use -->
   <style>
-    :root { color-scheme: dark; --bg: #0b1220; --panel: #152033; --line: #2b3a55; --ink: #e8eefc; --muted: #a9b8d4; --good: #4ade80; --warn: #fbbf24; --bad: #f87171; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--ink); }
-    header { padding: 18px 24px; border-bottom: 1px solid var(--line); background: #101a2b; }
-    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; }
-    .brand svg { width: 28px; height: 28px; }
-    .banner { margin-top: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); }
-    .banner strong { color: var(--warn); }
-    nav { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-    nav a { color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); }
-    nav a[aria-current="page"] { color: var(--ink); border-color: var(--good); }
-    main { max-width: 1180px; margin: 0 auto; padding: 24px; }
-    h1, h2 { margin: 0 0 12px; }
-    h2 { font-size: 17px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-    .card.wide { grid-column: 1 / -1; }
-    .muted { color: var(--muted); }
-    .value { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
-    .badge { display: inline-block; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; }
-    .badge.good { color: var(--good); border-color: var(--good); }
-    .badge.warn { color: var(--warn); border-color: var(--warn); }
-    .badge.bad { color: var(--bad); border-color: var(--bad); }
-    form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 10px; }
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    input { background: #0b1424; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px; min-width: 180px; }
-    button { background: #1d4ed8; color: white; border: 0; border-radius: 6px; padding: 9px 14px; cursor: pointer; }
-    button.secondary { background: #334155; }
-    button:hover { filter: brightness(1.15); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-    th { color: var(--muted); font-weight: 600; }
-    .message { margin-bottom: 16px; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 8px; color: var(--warn); }
-    code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--muted); }
+    :root { color-scheme: dark; --bg: #060a14; --panel: #0f1729; --line: #1e2d4a; --ink: #e8eefc; --muted: #8b9cc4; --good: #4ade80; --warn: #fbbf24; --bad: #f87171; }
   </style>
 </head>
 <body>
-<header>
-  <div class="brand">
-    <svg viewBox="0 0 32 32" role="img" aria-label="Cosigner shield"><path fill="#4ade80" d="M16 2l12 5v9c0 8-5 13-12 14C9 29 4 24 4 16V7l12-5z"/><path fill="#0b1220" d="M16 7l8 3.3V16c0 5.2-3.2 8.7-8 9.7-4.8-1-8-4.5-8-9.7v-5.7L16 7z"/></svg>
-    Cosigner
+
+<!-- Animated background -->
+<div class="bg-mesh" aria-hidden="true"></div>
+<div class="bg-grid" aria-hidden="true"></div>
+
+<!-- Mobile sidebar toggle -->
+<button class="sidebar-toggle" id="sidebar-toggle" aria-label="Toggle navigation">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+</button>
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 32 32" role="img" aria-label="Cosigner shield"><path fill="#fff" d="M16 2l12 5v9c0 8-5 13-12 14C9 29 4 24 4 16V7l12-5z"/><path fill="rgba(59,130,246,0.6)" d="M16 7l8 3.3V16c0 5.2-3.2 8.7-8 9.7-4.8-1-8-4.5-8-9.7v-5.7L16 7z"/></svg>
+      </div>
+      <span class="brand-text">Cosigner</span>
+      <span class="brand-badge">AI</span>
+    </div>
+
+    <div class="sidebar-status">
+      <div class="status-row">
+        <span class="status-dot {% if status is defined and status.control is mapping and status.control.state == 'HALTED' %}bad{% elif status is defined and status.control is mapping and status.control.state != 'RUNNING' %}warn{% endif %}"></span>
+        <span>System <strong id="live-mode">{{ mode }}</strong></span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-label">Dashboard</div>
+        <a href="/" {% if request.url.path == '/' %}aria-current="page"{% endif %}>
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Overview
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">Operations</div>
+        <a href="/approvals" {% if request.url.path == '/approvals' %}aria-current="page"{% endif %}>
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Approvals
+          {% if status is defined and status.approvals %}<span class="nav-badge">{{ status.approvals|length }}</span>{% endif %}
+        </a>
+        <a href="/payments" {% if request.url.path == '/payments' %}aria-current="page"{% endif %}>
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          Payments
+          {% if status is defined and status.payments %}<span class="nav-badge">{{ status.payments|length }}</span>{% endif %}
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">Security</div>
+        <a href="/audit" {% if request.url.path == '/audit' %}aria-current="page"{% endif %}>
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Audit Log
+          {% if status is defined and status.audit_events %}<span class="nav-badge">{{ status.audit_events }}</span>{% endif %}
+        </a>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="footer-row"><span>Session</span><code>{{ session_id }}</code></div>
+      <div class="footer-row"><span>Local only</span><span>{{ local_host }}</span></div>
+      <div class="footer-row"><span>Drafts</span><span>{{ note }}</span></div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Top Bar -->
+    <div class="topbar">
+      <span class="topbar-title">{% block topbar_title %}Dashboard{% endblock %}</span>
+      <span class="topbar-breadcrumb">{% block topbar_breadcrumb %}{% endblock %}</span>
+      <div class="topbar-right">
+        <span class="mode-badge {% if mode == 'RULES_ONLY' %}rules-only{% elif mode == 'REPLAY' %}replay{% else %}live-llm{% endif %}">
+          <span class="badge-dot" style="width:6px;height:6px;border-radius:50%;background:currentColor"></span>
+          {{ mode }}
+        </span>
+        <span class="session-info">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          Session {{ session_id }}
+        </span>
+      </div>
+    </div>
+
+    <div class="page-container">
+      {% if message %}<div class="alert-message">
+        <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        {{ message }}
+      </div>{% endif %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+<!-- AI Assistant FAB -->
+<button class="ai-fab" id="ai-fab" aria-label="Open AI Assistant">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 014 4v1a4 4 0 01-8 0V6a4 4 0 014-4z"/><path d="M6 10v1a6 6 0 0012 0v-1"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
+  <span class="fab-ring"></span>
+</button>
+
+<!-- AI Chat Panel -->
+<div class="ai-panel" id="ai-panel">
+  <div class="ai-panel-header">
+    <div class="ai-avatar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 014 4v1a4 4 0 01-8 0V6a4 4 0 014-4z"/><path d="M6 10v1a6 6 0 0012 0v-1"/></svg>
+    </div>
+    <div>
+      <div class="ai-name">Cosigner AI</div>
+      <div class="ai-status"><span class="badge-dot" style="width:5px;height:5px;border-radius:50%;background:var(--status-good)"></span> Online · Read-only</div>
+    </div>
+    <button class="ai-close" id="ai-close" aria-label="Close">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
   </div>
-  <div class="banner">Mode: <strong id="live-mode">{{ mode }}</strong> · Local only · Session {{ session_id }} · Drafts: {{ note }}</div>
-  <nav>
-    <a href="/" {% if request.url.path == '/' %}aria-current="page"{% endif %}>Overview</a>
-    <a href="/approvals" {% if request.url.path == '/approvals' %}aria-current="page"{% endif %}>Approvals</a>
-    <a href="/payments" {% if request.url.path == '/payments' %}aria-current="page"{% endif %}>Payments</a>
-    <a href="/audit" {% if request.url.path == '/audit' %}aria-current="page"{% endif %}>Audit</a>
-  </nav>
-</header>
-<main>
-  {% if message %}<div class="message">{{ message }}</div>{% endif %}
-  {% block content %}{% endblock %}
-</main>
-<script>
-  const stream = new EventSource('/events');
-  stream.addEventListener('status', function (event) {
-    const data = JSON.parse(event.data);
-    const mode = document.getElementById('live-mode');
-    if (mode) { mode.textContent = data.mode; }
-    const live = document.getElementById('live-control');
-    if (live) { live.textContent = (data.control && data.control.state) ? data.control.state : data.control; }
-  });
-</script>
+
+  <div class="ai-quick-actions">
+    <button class="ai-quick-btn">Analyze Bills</button>
+    <button class="ai-quick-btn">Check Renewals</button>
+    <button class="ai-quick-btn">Review Payments</button>
+    <button class="ai-quick-btn">Verify Audit</button>
+    <button class="ai-quick-btn">System Status</button>
+  </div>
+
+  <div class="ai-messages" id="ai-messages">
+    <div class="ai-msg bot">
+      <div class="msg-bubble">
+        <span class="msg-label">Cosigner AI</span>
+        Hello! I'm your read-only assistant. I can summarize system status, bills, payments, approvals, and audit data. I cannot perform actions or bypass approvals.
+        <div class="ai-disclaimer">AI-generated summaries — verify against system data.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ai-input-area">
+    <input class="ai-input" id="ai-input" type="text" placeholder="Ask about bills, payments, audit..." autocomplete="off">
+    <button class="ai-send-btn" id="ai-send" aria-label="Send">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="/static/js/cosigner.js"></script>
 </body>
 </html>
