@@ -1,0 +1,2 @@
+*.eml -text
+fixtures/** -text
