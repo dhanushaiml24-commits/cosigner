@@ -48,6 +48,14 @@ def db(settings: Settings, key):
     return database
 
 
+@pytest.fixture
+def ledger(settings: Settings, db, key):
+    from cosigner.ledger import import_ledger
+
+    path = REPO_ROOT / "fixtures" / "ledger.csv"
+    return import_ledger(settings, db, key, path, path.read_bytes())
+
+
 def clean_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     """Environment for subprocess tests: isolated home, no keys, importable package."""
     env = {key: value for key, value in os.environ.items() if key not in KEY_NAMES}

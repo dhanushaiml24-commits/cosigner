@@ -21,8 +21,8 @@ class Settings:
     home: Path
     mode: str
     max_input_bytes: int = 1_000_000
-    per_payment_cap: int = 100_000
-    daily_cap: int = 500_000
+    per_payment_cap: int = 20_000_000
+    daily_cap: int = 50_000_000
     max_steps: int = 100
     max_cost_units: int = 500
     llm_spend_cap_units: int = 100
@@ -95,8 +95,8 @@ def load_settings() -> Settings:
         home=home,
         mode=mode,
         max_input_bytes=_env_int("COSIGNER_MAX_INPUT_BYTES", 1_000_000),
-        per_payment_cap=_env_int("COSIGNER_PER_PAYMENT_CAP", 100_000),
-        daily_cap=_env_int("COSIGNER_DAILY_CAP", 500_000),
+        per_payment_cap=_env_int("COSIGNER_PER_PAYMENT_CAP", 20_000_000),
+        daily_cap=_env_int("COSIGNER_DAILY_CAP", 50_000_000),
         max_steps=_env_int("COSIGNER_MAX_STEPS", 100),
         max_cost_units=_env_int("COSIGNER_MAX_COST_UNITS", 500),
         llm_spend_cap_units=_env_int("COSIGNER_LLM_SPEND_CAP_UNITS", 100),

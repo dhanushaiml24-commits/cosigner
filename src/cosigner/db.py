@@ -48,9 +48,17 @@ CREATE TABLE IF NOT EXISTS payees (
     display_name TEXT NOT NULL,
     allowed_domains TEXT NOT NULL,
     bank_account TEXT NOT NULL,
+    currency TEXT NOT NULL DEFAULT '',
+    expected_min INTEGER,
+    expected_max INTEGER,
     ledger_version TEXT NOT NULL,
     source_hash TEXT NOT NULL,
     imported_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ledger_domains (
+    payee_id TEXT NOT NULL REFERENCES payees(id),
+    domain TEXT NOT NULL,
+    PRIMARY KEY (payee_id, domain)
 );
 CREATE TABLE IF NOT EXISTS accounts (
     id TEXT PRIMARY KEY,

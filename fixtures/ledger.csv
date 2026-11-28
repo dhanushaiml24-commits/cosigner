@@ -1,0 +1,6 @@
+payee_id,payee_name,allowed_domains,bank_account,currency,expected_min,expected_max
+northwind,Northwind Utilities,northwindutilities.in,HDFC-221044,INR,100,200000
+clearline,Clearline Broadband,clearline.example,AXIS-334455,INR,100,10000
+citypower,City Power,citypower.example,SBIN-778812,INR,100,10000
+metrowater,Metro Water,metrowater.example,ICICI-552211,INR,100,10000
+harbor,Harbor Utilities,harbor.example,ACH-991200,USD,100,10000

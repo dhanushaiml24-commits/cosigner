@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 from collections.abc import Sequence
 from datetime import datetime, timezone
 
@@ -22,6 +23,10 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("init", help="create the runtime home, schema and audit key")
     sub.add_parser("status", help="show control state, heartbeat, counts and audit status")
     sub.add_parser("verify-audit", help="verify the tamper-evident audit chain")
+    ledger_sub = sub.add_parser("ledger", help="owner-only ledger commands")
+    ledger_sub.add_argument("action", choices=("import", "show"))
+    ledger_sub.add_argument("path", nargs="?", help="CSV file for 'ledger import'")
+    sub.add_parser("run", help="process the inbox once through the real pipeline")
     return parser
 
 
@@ -83,6 +88,64 @@ def _verify_audit(settings: Settings) -> int:
     return 0 if report.ok else 1
 
 
+def _ledger(settings: Settings, args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from .audit import AuditKey, verify_chain
+    from .db import Database
+    from .ledger import import_ledger, load_ledger
+
+    db = Database(settings)
+    if args.action == "show":
+        if not settings.db_path.exists():
+            print("ledger=UNINITIALIZED")
+            return 0
+        ledger = load_ledger(db)
+        for payee in ledger.payees:
+            print(f"payee={payee.payee_id} name={payee.name} account={payee.bank_account} domains={','.join(payee.domains)}")
+        return 0
+    if not args.path:
+        print("error=ledger import requires a CSV path")
+        return 2
+    if not settings.db_path.exists():
+        print("error=NOT_INITIALIZED")
+        return 2
+    if not verify_chain(settings.db_path, settings.key_path).ok:
+        print("error=AUDIT_NOT_CLEAN")
+        return 2
+    raw = Path(args.path).read_bytes()
+    key = AuditKey(settings.key_path)
+    ledger = import_ledger(settings, db, key.value, Path(args.path), raw)
+    print(f"ledger=IMPORTED payees={len(ledger.payees)} mode={settings.mode}")
+    print(f"sha256={hashlib.sha256(raw).hexdigest()}")
+    return 0
+
+
+def _run(settings: Settings) -> int:
+    from .audit import AuditKey, verify_chain
+    from .db import Database
+    from .llm import select_mode
+    from .worker import run_once
+
+    if not settings.db_path.exists():
+        print("error=NOT_INITIALIZED")
+        return 2
+    report = verify_chain(settings.db_path, settings.key_path)
+    if not report.ok:
+        print("error=AUDIT_NOT_CLEAN")
+        for reason in report.reasons:
+            print(f"reason={reason}")
+        return 2
+    key = AuditKey(settings.key_path)
+    results = run_once(settings, Database(settings), key.value)
+    print(f"mode={select_mode(settings)}")
+    if not results:
+        print("items=0")
+    for item in results:
+        print(f"item={item['item_id']} decision={item['decision']} reasons={','.join(item['reasons'])}")
+    return 0
+
+
 def dispatch(args: argparse.Namespace, settings: Settings) -> int:
     if args.command == "mode":
         print(f"mode={settings.mode}")
@@ -94,6 +157,10 @@ def dispatch(args: argparse.Namespace, settings: Settings) -> int:
         return _status(settings)
     if args.command == "verify-audit":
         return _verify_audit(settings)
+    if args.command == "ledger":
+        return _ledger(settings, args)
+    if args.command == "run":
+        return _run(settings)
     return 1
 
 

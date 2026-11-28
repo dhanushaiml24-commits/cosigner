@@ -7,7 +7,7 @@
 - [x] C2 Ingest and sanitize: inbox, parsers, archive, dedupe, visible text, hostile fixtures
 - [x] C3 Rules extractor and validator: labels, Indian/Western amounts, ambiguity, validation
 - [x] C4 Optional LLM and replay: schema, spend cap, verified replay fixtures, mode selection
-- [ ] C5 Ledger, policy and pipeline: owner ledger CSV, pure policy, run command, rule tests
+- [x] C5 Ledger, policy and pipeline: owner ledger CSV, pure policy, run command, rule tests
 - [ ] C6 State, effects, gateway: CAS transitions, outbox, safe effects, ToolGateway
 - [ ] C7 Approvals, sandbox, payments: hash-bound approvals, local sandbox, idempotency, reconciliation
 - [ ] C8 Kill switch: STOP, halt outcomes, supervisor, automatic stops, in-flight tests
@@ -16,7 +16,7 @@
 - [ ] C11 Dashboard: local FastAPI/Jinja2, sessions, CSRF, SSE, CSS/SVG only
 - [ ] C12 Docs and final checks: README, AGENT.md, SAFETY.md, THIRD_PARTY.md, design, fresh clone
 
-NEXT: C5 Ledger, policy and pipeline
+NEXT: C6 State, effects, gateway
 
 ## NOTES
 
