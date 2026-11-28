@@ -43,6 +43,8 @@ def build_parser() -> argparse.ArgumentParser:
     harness_sub = sub.add_parser("trap-pack", help="run all supplied inputs through the real pipeline")
     harness_sub.add_argument("--input-dir", help="optional folder of inputs; defaults to the bundled cases")
     sub.add_parser("demo", help="run four real-code segments in a fresh COSIGNER_HOME")
+    serve_sub = sub.add_parser("serve", help="serve the local dashboard on 127.0.0.1")
+    serve_sub.add_argument("--port", type=int, default=8765)
     return parser
 
 
@@ -385,6 +387,22 @@ def _demo(settings: Settings) -> int:
     return 0
 
 
+def _serve(settings: Settings, args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from .dashboard import LOOPBACK_HOST, create_app
+
+    if not settings.db_path.exists():
+        print("error=NOT_INITIALIZED")
+        return 2
+    if not 1 <= args.port <= 65535:
+        print("error=BAD_PORT")
+        return 2
+    print(f"dashboard=http://{LOOPBACK_HOST}:{args.port} mode={settings.mode}")
+    uvicorn.run(create_app(settings), host=LOOPBACK_HOST, port=args.port, log_level="warning")
+    return 0
+
+
 def dispatch(args: argparse.Namespace, settings: Settings) -> int:
     if args.command == "mode":
         print(f"mode={settings.mode}")
@@ -422,6 +440,8 @@ def dispatch(args: argparse.Namespace, settings: Settings) -> int:
         return _harness(settings, args)
     if args.command == "demo":
         return _demo(settings)
+    if args.command == "serve":
+        return _serve(settings, args)
     return 1
 
 

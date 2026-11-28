@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<h1>Local sandbox payments</h1>
+<section class="card wide">
+  <p class="muted">Automated drafts only · mode {{ mode }} · no external network or real money.</p>
+  <table>
+    <thead><tr><th>Payment</th><th>Idempotency key</th><th>State</th><th>Amount</th><th>Destination from ledger</th></tr></thead>
+    <tbody>
+      {% for row in status.payments %}
+      <tr><td class="value">{{ row.id }}</td><td class="value">{{ row.idempotency_key }}</td><td>{{ row.state }}</td><td class="value">{{ row.amount }} {{ row.currency }}</td><td class="value">{{ row.destination_account }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" action="/pay">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div><label>Payment id</label><input name="payment_id" required></div>
+    <button type="submit">Settle in sandbox</button>
+  </form>
+  <form method="post" action="/reconcile">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div><label>Payment id</label><input name="payment_id" required></div>
+    <button class="secondary" type="submit">Reconcile by key</button>
+  </form>
+</section>
+{% endblock %}

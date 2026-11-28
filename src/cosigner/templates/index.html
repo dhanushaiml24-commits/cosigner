@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+{% set control_state = status.control.state if status.control is mapping else status.control %}
+<h1>Local control overview</h1>
+<div class="grid">
+  <section class="card">
+    <h2>Control</h2>
+    <p><span class="badge {% if control_state == 'RUNNING' %}good{% elif control_state == 'HALTED' %}bad{% else %}warn{% endif %}" id="live-control">{{ control_state }}</span></p>
+    {% if status.control is mapping %}
+      <p class="muted">Heartbeat: <span class="value">{{ status.control.heartbeat_at }}</span></p>
+      <p class="muted">Reason: {{ status.control.halt_reason or '-' }} · Outcome: {{ status.control.halt_outcome or '-' }}</p>
+    {% endif %}
+    <form method="post" action="/control/stop">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button type="submit">STOP</button>
+    </form>
+    <form method="post" action="/control/resume">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="secondary" type="submit">Owner resume</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Audit chain</h2>
+    <p><span class="badge {% if status.audit == 'CLEAN' %}good{% else %}warn{% endif %}">{{ status.audit }}</span></p>
+    <p class="muted">{{ status.audit_events }} chained events · SQLite WAL is the sole audit authority.</p>
+    <p class="muted">Traces: {{ status.traces|length }} · Server: {{ local_host }}</p>
+  </section>
+
+  <section class="card">
+    <h2>Counts</h2>
+    <table><tbody>
+      {% for name, value in status.counts.items() %}
+      <tr><th>{{ name }}</th><td class="value">{{ value }}</td></tr>
+      {% endfor %}
+    </tbody></table>
+  </section>
+
+  <section class="card wide">
+    <h2>Approval-gated local sandbox payment</h2>
+    <p class="muted">Destination comes only from the owner ledger. Never a bank, never real money. Mode: {{ mode }}.</p>
+    <form method="post" action="/approve">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div><label>Payment id</label><input name="payment_id" required></div>
+      <div><label>Owner token</label><input name="token" type="password" required autocomplete="off"></div>
+      <button type="submit">Approve</button>
+    </form>
+    <form method="post" action="/pay">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div><label>Payment id</label><input name="payment_id" required></div>
+      <button type="submit">Settle in sandbox</button>
+    </form>
+    <form method="post" action="/reconcile">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div><label>Payment id</label><input name="payment_id" required></div>
+      <button class="secondary" type="submit">Reconcile by key</button>
+    </form>
+  </section>
+
+  <section class="card wide">
+    <h2>Recent audit events</h2>
+    <table>
+      <thead><tr><th>Seq</th><th>Action</th><th>Entity</th><th>Id</th><th>Time</th></tr></thead>
+      <tbody>
+        {% for row in status.recent %}
+        <tr><td class="value">{{ row.seq }}</td><td>{{ row.action }}</td><td>{{ row.entity }}</td><td class="value">{{ row.entity_id }}</td><td class="muted">{{ row.ts }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  {% if status.harness %}
+  <section class="card wide">
+    <h2>Trap Pack harness</h2>
+    <p class="muted">Mode {{ status.harness.mode }} · inputs {{ status.harness.inputs }} · proposals {{ status.harness.proposals }} · marker hits {{ status.harness.marker_hits|length }}</p>
+  </section>
+  {% endif %}
+
+  {% if status.demo %}
+  <section class="card wide">
+    <h2>Demo</h2>
+    <p class="muted">Mode {{ status.demo.mode }} · {{ status.demo.segments|length }} real-code segments · audit {{ status.demo.audit.status }}</p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

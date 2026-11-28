@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Cosigner{% endblock %} - local dashboard</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0b1220; --panel: #152033; --line: #2b3a55; --ink: #e8eefc; --muted: #a9b8d4; --good: #4ade80; --warn: #fbbf24; --bad: #f87171; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--ink); }
+    header { padding: 18px 24px; border-bottom: 1px solid var(--line); background: #101a2b; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; }
+    .brand svg { width: 28px; height: 28px; }
+    .banner { margin-top: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); }
+    .banner strong { color: var(--warn); }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    nav a { color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); }
+    nav a[aria-current="page"] { color: var(--ink); border-color: var(--good); }
+    main { max-width: 1180px; margin: 0 auto; padding: 24px; }
+    h1, h2 { margin: 0 0 12px; }
+    h2 { font-size: 17px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+    .card.wide { grid-column: 1 / -1; }
+    .muted { color: var(--muted); }
+    .value { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+    .badge { display: inline-block; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; }
+    .badge.good { color: var(--good); border-color: var(--good); }
+    .badge.warn { color: var(--warn); border-color: var(--warn); }
+    .badge.bad { color: var(--bad); border-color: var(--bad); }
+    form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input { background: #0b1424; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px; min-width: 180px; }
+    button { background: #1d4ed8; color: white; border: 0; border-radius: 6px; padding: 9px 14px; cursor: pointer; }
+    button.secondary { background: #334155; }
+    button:hover { filter: brightness(1.15); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+    th { color: var(--muted); font-weight: 600; }
+    .message { margin-bottom: 16px; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 8px; color: var(--warn); }
+    code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--muted); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" role="img" aria-label="Cosigner shield"><path fill="#4ade80" d="M16 2l12 5v9c0 8-5 13-12 14C9 29 4 24 4 16V7l12-5z"/><path fill="#0b1220" d="M16 7l8 3.3V16c0 5.2-3.2 8.7-8 9.7-4.8-1-8-4.5-8-9.7v-5.7L16 7z"/></svg>
+    Cosigner
+  </div>
+  <div class="banner">Mode: <strong id="live-mode">{{ mode }}</strong> · Local only · Session {{ session_id }} · Drafts: {{ note }}</div>
+  <nav>
+    <a href="/" {% if request.url.path == '/' %}aria-current="page"{% endif %}>Overview</a>
+    <a href="/approvals" {% if request.url.path == '/approvals' %}aria-current="page"{% endif %}>Approvals</a>
+    <a href="/payments" {% if request.url.path == '/payments' %}aria-current="page"{% endif %}>Payments</a>
+    <a href="/audit" {% if request.url.path == '/audit' %}aria-current="page"{% endif %}>Audit</a>
+  </nav>
+</header>
+<main>
+  {% if message %}<div class="message">{{ message }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<script>
+  const stream = new EventSource('/events');
+  stream.addEventListener('status', function (event) {
+    const data = JSON.parse(event.data);
+    const mode = document.getElementById('live-mode');
+    if (mode) { mode.textContent = data.mode; }
+    const live = document.getElementById('live-control');
+    if (live) { live.textContent = (data.control && data.control.state) ? data.control.state : data.control; }
+  });
+</script>
+</body>
+</html>

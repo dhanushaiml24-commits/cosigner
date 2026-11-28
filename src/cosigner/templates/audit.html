@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Audit{% endblock %}
+{% block content %}
+<h1>Tamper-evident audit chain</h1>
+<section class="card wide">
+  <p class="muted">{{ status.audit }} · {{ status.audit_events }} events · SHA-256 chain with HMAC · mode {{ mode }}</p>
+  <table>
+    <thead><tr><th>Seq</th><th>Action</th><th>Entity</th><th>Id</th><th>Time</th></tr></thead>
+    <tbody>
+      {% for row in status.recent %}
+      <tr><td class="value">{{ row.seq }}</td><td>{{ row.action }}</td><td>{{ row.entity }}</td><td class="value">{{ row.entity_id }}</td><td class="muted">{{ row.ts }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">Traces: {{ status.traces|join(', ') or 'none' }}</p>
+</section>
+{% endblock %}

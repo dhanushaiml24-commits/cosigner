@@ -13,10 +13,10 @@
 - [x] C8 Kill switch: STOP, halt outcomes, supervisor, automatic stops, in-flight tests
 - [x] C9 Trap Pack harness: 20 inputs, real pipeline, traces, results, canary scan
 - [x] C10 Demo: four segments in a fresh home using real code paths
-- [ ] C11 Dashboard: local FastAPI/Jinja2, sessions, CSRF, SSE, CSS/SVG only
+- [x] C11 Dashboard: local FastAPI/Jinja2, sessions, CSRF, SSE, CSS/SVG only
 - [ ] C12 Docs and final checks: README, AGENT.md, SAFETY.md, THIRD_PARTY.md, design, fresh clone
 
-NEXT: C11 Dashboard
+NEXT: C12 Docs and final checks
 
 ## NOTES
 
