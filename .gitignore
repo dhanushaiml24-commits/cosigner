@@ -1,6 +1,11 @@
 .venv/
 .env
 __pycache__/
+.pytest_cache/
+.cosigner/
+*.egg-info/
+build/
+dist/
 *.db
 *.db-wal
 *.db-shm
