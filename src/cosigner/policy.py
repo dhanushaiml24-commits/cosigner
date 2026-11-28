@@ -12,7 +12,9 @@ from .extract import Extraction, Validation, normalise_domain
 from .ledger import Ledger, Payee
 from .models import Decision
 
-HIGH_SEVERITY = {"CHANGED_BANK_DETAILS", "LOOKALIKE_DOMAIN", "CONFLICTING_DUPLICATE"}
+HIGH_SEVERITY = {
+    "CHANGED_BANK_DETAILS", "LOOKALIKE_DOMAIN", "CONFLICTING_DUPLICATE", "INACTIVE_PAYEE"
+}
 
 
 @dataclass(frozen=True)
@@ -137,6 +139,8 @@ def decide(data: PolicyInput) -> PolicyResult:
     payee: Payee | None = data.ledger.by_name(values.get("payee", ""))
     if payee is None:
         reviews.append("UNKNOWN_PAYEE")
+    elif not payee.active:
+        reviews.append("INACTIVE_PAYEE")
     else:
         if money is not None and money.currency != payee.currency:
             reviews.append("CURRENCY_MISMATCH")

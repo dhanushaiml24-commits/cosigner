@@ -66,6 +66,7 @@ class ApprovalState(str, Enum):
     CONSUMED = "CONSUMED"
     EXPIRED = "EXPIRED"
     REJECTED = "REJECTED"
+    INVALIDATED = "INVALIDATED"
 
 
 class PaymentState(str, Enum):

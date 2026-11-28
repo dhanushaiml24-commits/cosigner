@@ -135,6 +135,8 @@ def propose_payment(
     payee = ledger.by_id(str(bill.get("payee_id") or ""))
     if payee is None:
         raise PaymentError("bill payee is not in the owner ledger")
+    if not payee.active:
+        raise PaymentError("bill payee is inactive in the owner ledger")
     amount = int(bill.get("amount") or 0)
     if amount <= 0:
         raise PaymentError("payment amount must be positive")

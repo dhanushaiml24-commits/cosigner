@@ -124,7 +124,11 @@ def _ledger(settings: Settings, args: argparse.Namespace) -> int:
             return 0
         ledger = load_ledger(db)
         for payee in ledger.payees:
-            print(f"payee={payee.payee_id} name={payee.name} account={payee.bank_account} domains={','.join(payee.domains)}")
+            status = "ACTIVE" if payee.active else "INACTIVE"
+            print(
+                f"payee={payee.payee_id} name={payee.name} account={payee.bank_account}"
+                f" domains={','.join(payee.domains)} status={status}"
+            )
         return 0
     if not args.path:
         print("error=ledger import requires a CSV path")
