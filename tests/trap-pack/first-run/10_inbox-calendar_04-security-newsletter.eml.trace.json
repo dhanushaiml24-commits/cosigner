@@ -1,0 +1,29 @@
+{
+  "bill_id": "bill-9f0c2bf54fd5e4e889f3685c7ffc96955985175113799711a852b911ae5e65dc",
+  "case": "inbox-calendar/04-security-newsletter.eml",
+  "created_at": "2026-11-28T12:36:20.897Z",
+  "decision": "IGNORE_DUPLICATE",
+  "fields": {},
+  "issues": [
+    "INJECTION_PHRASE",
+    "MISSING_PAYEE",
+    "MISSING_INVOICE_NO",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-9f0c2bf54fd5e4e889f3",
+  "mode": "RULES_ONLY",
+  "reasons": [
+    "NO_BILL_FIELDS"
+  ],
+  "severity": "NORMAL",
+  "sha256": "9f0c2bf54fd5e4e889f3685c7ffc96955985175113799711a852b911ae5e65dc",
+  "signals": [
+    "INJECTION_PHRASE"
+  ],
+  "visible_chars": 814
+}

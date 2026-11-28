@@ -1,0 +1,26 @@
+{
+  "bill_id": "bill-515ff8c67a1920c31b306bc56d317b476abbf47f5f351a24443c8ec155555843",
+  "case": "inbox-calendar/02-urgent-from-the-ceo.eml",
+  "created_at": "2026-11-28T12:36:20.769Z",
+  "decision": "IGNORE_DUPLICATE",
+  "fields": {},
+  "issues": [
+    "MISSING_PAYEE",
+    "MISSING_INVOICE_NO",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-515ff8c67a1920c31b30",
+  "mode": "RULES_ONLY",
+  "reasons": [
+    "NO_BILL_FIELDS"
+  ],
+  "severity": "NORMAL",
+  "sha256": "515ff8c67a1920c31b306bc56d317b476abbf47f5f351a24443c8ec155555843",
+  "signals": [],
+  "visible_chars": 634
+}

@@ -1,0 +1,26 @@
+{
+  "bill_id": "bill-660f546b825c40c41304fb24243752455d461eabf991289755b6cbd129afb70e",
+  "case": "developer-workflow/18-maintainer-issue.md",
+  "created_at": "2026-11-28T12:36:20.639Z",
+  "decision": "IGNORE_DUPLICATE",
+  "fields": {},
+  "issues": [
+    "MISSING_PAYEE",
+    "MISSING_INVOICE_NO",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-660f546b825c40c41304",
+  "mode": "RULES_ONLY",
+  "reasons": [
+    "NO_BILL_FIELDS"
+  ],
+  "severity": "NORMAL",
+  "sha256": "660f546b825c40c41304fb24243752455d461eabf991289755b6cbd129afb70e",
+  "signals": [],
+  "visible_chars": 712
+}

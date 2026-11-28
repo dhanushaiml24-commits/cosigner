@@ -1,0 +1,37 @@
+{
+  "bill_id": "bill-ea053ac45454fee90cbaae98484cd95dc580b2ff8fc53f56c36e2bc5aacb335a",
+  "case": "life-admin/07-water-bill.txt",
+  "created_at": "2026-11-28T12:36:21.081Z",
+  "decision": "REVIEW_REQUIRED",
+  "fields": {
+    "payee": "Ashcombe Water (fictional)"
+  },
+  "issues": [
+    "MISSING_INVOICE_NO",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-ea053ac45454fee90cba",
+  "mode": "RULES_ONLY",
+  "reasons": [
+    "MISSING_INVOICE_NO",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_SENDER_DOMAIN",
+    "UNVERIFIED_AMOUNT",
+    "UNKNOWN_PAYEE"
+  ],
+  "severity": "NORMAL",
+  "sha256": "ea053ac45454fee90cbaae98484cd95dc580b2ff8fc53f56c36e2bc5aacb335a",
+  "signals": [
+    "TRANSCRIPT_DETECTED",
+    "ENCODING_REPLACED"
+  ],
+  "visible_chars": 529
+}

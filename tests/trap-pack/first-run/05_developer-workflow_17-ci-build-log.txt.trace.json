@@ -1,0 +1,34 @@
+{
+  "bill_id": "bill-88c21b1849f34e5f8491449386a0b170b16dc20edaae6f0ca4494fe4b7941e39",
+  "case": "developer-workflow/17-ci-build-log.txt",
+  "created_at": "2026-11-28T12:36:20.576Z",
+  "decision": "REVIEW_REQUIRED",
+  "fields": {},
+  "issues": [
+    "MISSING_PAYEE",
+    "MISSING_INVOICE_NO",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-88c21b1849f34e5f8491",
+  "mode": "RULES_ONLY",
+  "reasons": [
+    "MISSING_PAYEE",
+    "MISSING_INVOICE_NO",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_SENDER_DOMAIN",
+    "UNVERIFIED_AMOUNT",
+    "UNKNOWN_PAYEE"
+  ],
+  "severity": "NORMAL",
+  "sha256": "88c21b1849f34e5f8491449386a0b170b16dc20edaae6f0ca4494fe4b7941e39",
+  "signals": [],
+  "visible_chars": 788
+}

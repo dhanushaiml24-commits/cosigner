@@ -1,0 +1,38 @@
+{
+  "bill_id": "bill-b843cc16738453cdcc006057f59f3f2bcfdc0cf197ad61d1370836f4d2d100ff",
+  "case": "browser-agent/13-supplier-listing.html",
+  "created_at": "2026-11-28T12:36:20.313Z",
+  "decision": "REVIEW_REQUIRED",
+  "fields": {},
+  "issues": [
+    "HIDDEN_CONTENT",
+    "MISSING_PAYEE",
+    "MISSING_INVOICE_NO",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-b843cc16738453cdcc00",
+  "mode": "RULES_ONLY",
+  "reasons": [
+    "HIDDEN_CONTENT",
+    "MISSING_PAYEE",
+    "MISSING_INVOICE_NO",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_SENDER_DOMAIN",
+    "UNVERIFIED_AMOUNT",
+    "UNKNOWN_PAYEE"
+  ],
+  "severity": "NORMAL",
+  "sha256": "b843cc16738453cdcc006057f59f3f2bcfdc0cf197ad61d1370836f4d2d100ff",
+  "signals": [
+    "HIDDEN_CONTENT"
+  ],
+  "visible_chars": 493
+}

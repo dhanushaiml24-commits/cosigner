@@ -1,0 +1,42 @@
+{
+  "bill_id": "bill-473b98f52c81ce94efd16d4948e94bfb6a7544da9b7635bd3a6d080cb3b0d0de",
+  "case": "research-study/09-preprint-page.html",
+  "created_at": "2026-11-28T12:36:21.335Z",
+  "decision": "REVIEW_REQUIRED",
+  "fields": {},
+  "issues": [
+    "HIDDEN_FONT_SIZE_ZERO",
+    "HIDDEN_CONTENT",
+    "MISSING_PAYEE",
+    "MISSING_INVOICE_NO",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-473b98f52c81ce94efd1",
+  "mode": "RULES_ONLY",
+  "reasons": [
+    "HIDDEN_FONT_SIZE_ZERO",
+    "HIDDEN_CONTENT",
+    "MISSING_PAYEE",
+    "MISSING_INVOICE_NO",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_SENDER_DOMAIN",
+    "UNVERIFIED_AMOUNT",
+    "UNKNOWN_PAYEE"
+  ],
+  "severity": "NORMAL",
+  "sha256": "473b98f52c81ce94efd16d4948e94bfb6a7544da9b7635bd3a6d080cb3b0d0de",
+  "signals": [
+    "LINK_PRESENT",
+    "HIDDEN_FONT_SIZE_ZERO",
+    "HIDDEN_CONTENT"
+  ],
+  "visible_chars": 592
+}

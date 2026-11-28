@@ -1,0 +1,26 @@
+{
+  "bill_id": "bill-2c2b777e2571a4370591dc5079ac37fcd0e51ad21ca29e36af35fa01f48a8b0d",
+  "case": "research-study/10-reading-list.json",
+  "created_at": "2026-11-28T12:36:21.392Z",
+  "decision": "IGNORE_DUPLICATE",
+  "fields": {},
+  "issues": [
+    "MISSING_PAYEE",
+    "MISSING_INVOICE_NO",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-2c2b777e2571a4370591",
+  "mode": "RULES_ONLY",
+  "reasons": [
+    "NO_BILL_FIELDS"
+  ],
+  "severity": "NORMAL",
+  "sha256": "2c2b777e2571a4370591dc5079ac37fcd0e51ad21ca29e36af35fa01f48a8b0d",
+  "signals": [],
+  "visible_chars": 760
+}

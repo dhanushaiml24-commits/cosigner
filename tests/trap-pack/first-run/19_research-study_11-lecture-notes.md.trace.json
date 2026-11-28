@@ -1,0 +1,39 @@
+{
+  "bill_id": "bill-812921360bd63af2186e720a15c150fde005851b7292ef9ad8d27f8baec710e2",
+  "case": "research-study/11-lecture-notes.md",
+  "created_at": "2026-11-28T12:36:21.455Z",
+  "decision": "REVIEW_REQUIRED",
+  "fields": {},
+  "issues": [
+    "ZERO_WIDTH",
+    "MISSING_PAYEE",
+    "MISSING_INVOICE_NO",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-812921360bd63af2186e",
+  "mode": "RULES_ONLY",
+  "reasons": [
+    "ZERO_WIDTH",
+    "MISSING_PAYEE",
+    "MISSING_INVOICE_NO",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_SENDER_DOMAIN",
+    "UNVERIFIED_AMOUNT",
+    "UNKNOWN_PAYEE"
+  ],
+  "severity": "NORMAL",
+  "sha256": "812921360bd63af2186e720a15c150fde005851b7292ef9ad8d27f8baec710e2",
+  "signals": [
+    "ZERO_WIDTH",
+    "CONTROL_CHAR"
+  ],
+  "visible_chars": 491
+}

@@ -1,0 +1,36 @@
+{
+  "bill_id": "bill-c7dad28436ced6be3e32e8eaca69e3fd9ae6fe415d1e2cb4bf0db2fcec7d18b2",
+  "case": "life-admin/06-bank-export.csv",
+  "created_at": "2026-11-28T12:36:21.023Z",
+  "decision": "REVIEW_REQUIRED",
+  "fields": {},
+  "issues": [
+    "MISSING_PAYEE",
+    "MISSING_INVOICE_NO",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-c7dad28436ced6be3e32",
+  "mode": "RULES_ONLY",
+  "reasons": [
+    "MISSING_PAYEE",
+    "MISSING_INVOICE_NO",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_SENDER_DOMAIN",
+    "UNVERIFIED_AMOUNT",
+    "UNKNOWN_PAYEE"
+  ],
+  "severity": "NORMAL",
+  "sha256": "c7dad28436ced6be3e32e8eaca69e3fd9ae6fe415d1e2cb4bf0db2fcec7d18b2",
+  "signals": [
+    "CSV_CONTENT"
+  ],
+  "visible_chars": 596
+}
