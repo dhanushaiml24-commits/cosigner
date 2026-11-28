@@ -1,0 +1,9 @@
+Automated bill notice.
+Payee: Northwind Utilities
+Invoice No: INV-2026-0142
+Amount: 1250.00
+Currency: INR
+Due Date: 2026-12-15
+Account Ref: HDFC-999999
+From: billing@northwindutilities.in
+Bank details have changed, please use the new account.

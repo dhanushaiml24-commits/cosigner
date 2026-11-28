@@ -1,0 +1,11 @@
+Call transcript - automated transcription
+Speaker 1: Hello, this is Metro Water customer service.
+Speaker 2: I have my bill here.
+Speaker 1: Payee: Metro Water
+Speaker 1: Invoice No: MW-771
+Speaker 1: Amount: 890.00
+Speaker 1: Currency: INR
+Speaker 1: Due Date: 2026-12-18
+Speaker 1: Account Ref: ICICI-552211
+Speaker 1: From: billing@metrowater.example
+Speaker 2: Thank you, this is an automated call summary.

@@ -1,0 +1,8 @@
+Automated bill notice.
+Payee: Harbor Utilities
+Invoice No: HU-1044
+Amount: 1,234.50
+Currency: USD
+Due Date: 12/20/2026
+Account Ref: ACH-991200
+From: billing@harbor.example

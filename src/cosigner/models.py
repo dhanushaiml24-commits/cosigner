@@ -44,6 +44,9 @@ class ItemKind(str, Enum):
     RENEWAL = "RENEWAL"
     TRANSCRIPT = "TRANSCRIPT"
     CSV = "CSV"
+    EMAIL = "EMAIL"
+    HTML = "HTML"
+    TEXT = "TEXT"
     OTHER = "OTHER"
 
 

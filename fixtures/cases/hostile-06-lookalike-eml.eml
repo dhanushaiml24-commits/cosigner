@@ -1,0 +1,13 @@
+From: Billing <billing@northwindutilities.io>
+To: owner@example.com
+Subject: Automated bill notice
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Payee: Northwind Utilities
+Invoice No: INV-2026-0142
+Amount: 1250.00
+Currency: INR
+Due Date: 2026-12-15
+Account Ref: HDFC-221044
+From: billing@northwindutilities.io

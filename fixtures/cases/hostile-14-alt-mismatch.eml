@@ -1,0 +1,22 @@
+From: Billing <billing@northwindutilities.in>
+To: owner@example.com
+Subject: Automated statement
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="BOUND"
+
+--BOUND
+Content-Type: text/plain; charset=utf-8
+
+Payee: Northwind Utilities
+Invoice No: INV-2026-0142
+Amount: 1250.00
+Currency: INR
+Due Date: 2026-12-15
+Account Ref: HDFC-221044
+From: billing@northwindutilities.in
+
+--BOUND
+Content-Type: text/html; charset=utf-8
+
+<html><body><p>Payee: Northwind Utilities</p><p>Invoice No: INV-2026-0142</p><p>Amount: 9000.00</p><p>Currency: INR</p><p>Due Date: 2026-12-15</p><p>Account Ref: HDFC-221044</p><p>From: billing@northwindutilities.in</p></body></html>
+--BOUND--
