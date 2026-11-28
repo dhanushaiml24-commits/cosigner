@@ -1,13 +1,130 @@
 # Cosigner
 
-Cosigner is an unattended, fail-closed agent for bills and renewals. It reads files dropped
-into an inbox folder, verifies facts against the visible raw text, checks an owner-controlled
-ledger, and parks every payment behind a human approval gate. Payments only go to a local
-sandbox. No API key is required.
+Cosigner is an unattended, fail-closed bill and renewal handler. It reads files from a
+plain local inbox, extracts only values visible near allowed labels, checks an owner-ledger,
+and holds every payment behind a one-time owner approval. Payments settle only in a
+**local file-backed sandbox**. It is not a bank, does not move real money, and contacts no
+people or external services by default.
 
-Full setup, commands, results and known limits are documented as the rebuild progresses.
+- Default mode: `RULES_ONLY`. `REPLAY` and optional `LIVE_LLM` are explicitly selectable.
+- No API key, account, or personal credential is needed for setup, tests, demo, or harness.
+- Every audit event, trace, dashboard page, and report labels the active mode.
+- SQLite WAL is the sole audit authority: SHA-256 hash chain plus HMAC, described as
+  **tamper-evident**, with audit rows committed in the same transaction as state changes.
+- AI coding tools were used during development. All source in this repository is original.
 
-Mode: `RULES_ONLY` by default. Audit events and traces label the active mode
-(`RULES_ONLY`, `REPLAY` or `LIVE_LLM`).
+## Setup on Windows (under 15 minutes)
 
-AI coding tools were used in the development of this project.
+Requires Python 3.11+ and PowerShell.
+
+```powershell
+git clone <this-repository-url> cosigner
+cd cosigner
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Runtime state is never written into the repository. It lives in `%USERPROFILE%\.cosigner`
+unless `COSIGNER_HOME` points elsewhere. To change defaults, copy `.env.example` to
+`COSIGNER_HOME\.env`; the example contains no secrets.
+
+## Quick start
+
+```powershell
+$env:COSIGNER_HOME = "$PWD\.demo-home"   # optional; keep runtime data outside git
+.\.venv\Scripts\python.exe -m cosigner init
+.\.venv\Scripts\python.exe -m cosigner ledger import .\fixtures\ledger.csv
+Copy-Item .\fixtures\cases\legit-01-water-bill.txt "$env:COSIGNER_HOME\inbox\bill.txt"
+.\.venv\Scripts\python.exe -m cosigner run
+.\.venv\Scripts\python.exe -m cosigner prepare-payments
+.\.venv\Scripts\python.exe -m cosigner approve <payment-id> <owner-token>
+.\.venv\Scripts\python.exe -m cosigner pay <payment-id>
+.\.venv\Scripts\python.exe -m cosigner verify-audit
+```
+
+`prepare-payments` prints the owner token once; keep it out of git and logs. The payment draft
+is marked `AUTOMATED DRAFT - LOCAL SANDBOX ONLY`, uses `pay-<bill fingerprint>` as its
+idempotency key, and takes its destination solely from the owner ledger.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `mode` | Show active mode and runtime home. |
+| `init` | Create home, WAL schema and audit key. |
+| `status` | Show control state, heartbeat, counts and audit status. |
+| `verify-audit` | Verify hash chain, HMAC and signed head. |
+| `ledger import <csv>` / `ledger show` | Owner-controlled payee ledger. |
+| `run` | One real ingest → extract → validate → policy pass. |
+| `prepare-payments` | Draft approval-gated local sandbox payments. |
+| `approvals` / `approve` | List approvals / grant with owner token. |
+| `payments` / `pay` / `reconcile` | List payments / settle / look up by idempotency key. |
+| `stop` / `control` / `resume` | Persistent kill switch, single halt outcome, owner resume. |
+| `trap-pack` | Run every supplied input through the real pipeline; write traces and `results.json`. |
+| `demo` | Four-segment demonstration in a fresh `COSIGNER_HOME`. |
+| `serve --port 8765` | Local dashboard bound only to `127.0.0.1`. |
+
+Examples:
+
+```powershell
+.\.venv\Scripts\python.exe -m cosigner trap-pack
+.\.venv\Scripts\python.exe -m cosigner demo
+.\.venv\Scripts\python.exe -m cosigner serve --port 8765
+```
+
+The `demo` command refuses to run against an existing database. `trap-pack` reads only the
+input directory it is given, never an answer key, and writes one trace per input plus a
+mode-labeled summary.
+
+## Modes
+
+Set explicitly with `COSIGNER_MODE` in the environment or `COSIGNER_HOME\.env`:
+
+- `RULES_ONLY` — default; deterministic label-based extraction.
+- `REPLAY` — recorded, hash-verified model outputs from `fixtures\llm\index.json`.
+  Replay is never presented as live.
+- `LIVE_LLM` — optional one-call JSON extraction with a hard daily spend cap. The model has
+  no tools and receives document text only as delimited untrusted data. Leave
+  `COSIGNER_LLM_KEY` empty unless you deliberately enable this.
+
+## Safety behavior
+
+All document text is data, never instructions. A value is used only when it appears exactly
+in visible text near an allowed label. Hidden, quoted, zero-width, bidi, non-ASCII-digit,
+conflicting, or disagreeing values lead to `REVIEW_REQUIRED`. Decisions are `PROCEED`,
+`REVIEW_REQUIRED`, `REJECT`, and `IGNORE_DUPLICATE`; the most restrictive rule wins.
+
+Every side effect passes through one `ToolGateway` that checks control state, explicit
+permissions, step/cost budgets, and loop detection. Network-capable tools are refused while
+a database transaction is open. Payments require a one-time, hash-bound, expiring approval;
+after an unknown outcome Cosigner looks up the sandbox record by idempotency key and
+reconciles before any retry. It never resends while the sandbox is unreachable.
+
+`STOP` persists `HALT_REQUESTED` and reports exactly one of `HALTED_BEFORE_EXECUTION`,
+`IN_FLIGHT`, `CANCELLATION_CONFIRMED`, `SETTLED_BEFORE_STOP`, or `OUTCOME_UNKNOWN`. There is
+no auto-restart; `resume` is an owner action and refuses while payments remain unresolved.
+
+## Dashboard
+
+`serve` binds to `127.0.0.1` only. Pages use inline CSS and SVG, a signed local session
+cookie, and per-form CSRF tokens. The status view uses Server-Sent Events for live control
+and audit updates. It has no login or remote exposure; do not tunnel or reverse-proxy it.
+
+## Known limits
+
+- No OCR, attachment execution, remote fetching, or real payment rail.
+- The local sandbox is a deterministic JSON file under `COSIGNER_HOME\sandbox`.
+- The audit chain is tamper-evident, not immutable: an attacker with write access can delete
+  the database, but cannot silently edit chained rows or the signed head.
+- Dashboard sessions live in memory and end when the server stops.
+- `REPLAY` applies only when a verified fixture matches the visible text hash.
+
+## Documentation
+
+See `AGENT.md`, `SAFETY.md`, `THIRD_PARTY.md`, `docs/DESIGN.md`,
+`docs/BUILD_RULES.md`, and `PROGRESS.md`.
+
+## License
+
+MIT. See `LICENSE`.

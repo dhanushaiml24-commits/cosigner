@@ -139,6 +139,7 @@ class ToolGateway:
         self.granted = frozenset(granted)
         self._steps = 0
         self._cost = 0
+        self._seen: set[str] = set()
         self._handlers: dict[str, Callable[[dict], dict]] = {
             "write_trace": write_trace_handler(settings),
             "archive": archive_handler(settings),
@@ -228,6 +229,13 @@ class ToolGateway:
             conn.close()
         if row is None:
             raise EffectError(f"unknown effect {effect_id}")
+        if effect_id in self._seen:
+            with self.db.transaction() as conn:
+                append_event(
+                    conn, self.key, "gateway", "EFFECT_LOOP_DETECTED", "effects", effect_id,
+                    {"mode": self.settings.mode, "key": str(row["idempotency_key"])},
+                )
+            raise EffectError(f"effect loop detected: {effect_id}")
         kind = str(row["kind"])
         spec = self._guard(kind)
         if str(row["state"]) != EffectState.PENDING.value:
@@ -239,6 +247,7 @@ class ToolGateway:
         )
         self._steps += 1
         self._cost += spec.cost_units
+        self._seen.add(effect_id)
         payload = json.loads(str(row["payload"]))
         fn = handler or self._handlers.get(kind)
         if fn is None:
