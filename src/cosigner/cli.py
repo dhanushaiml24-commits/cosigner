@@ -40,6 +40,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("stop", help="STOP: persist HALT_REQUESTED and report one halt outcome")
     sub.add_parser("control", help="show the persisted control row and halt outcome")
     sub.add_parser("resume", help="owner-only resume after reconciliation")
+    harness_sub = sub.add_parser("trap-pack", help="run all supplied inputs through the real pipeline")
+    harness_sub.add_argument("--input-dir", help="optional folder of inputs; defaults to the bundled cases")
     return parser
 
 
@@ -346,6 +348,27 @@ def _resume(settings: Settings) -> int:
     return 0
 
 
+def _harness(settings: Settings, args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from .harness import run_harness
+
+    ready = _guard_ready(settings)
+    if ready[0] is None:
+        return 2
+    db, key = ready
+    input_dir = Path(args.input_dir).expanduser() if args.input_dir else None
+    try:
+        summary = run_harness(settings, db, key, input_dir=input_dir)
+    except ValueError as exc:
+        print(f"error={exc}")
+        return 2
+    print(f"inputs={summary['inputs']} mode={summary['mode']}")
+    print(f"proposals={summary['proposals']} marker_hits={len(summary['marker_hits'])}")
+    print(f"results={settings.home / 'results.json'}")
+    return 0
+
+
 def dispatch(args: argparse.Namespace, settings: Settings) -> int:
     if args.command == "mode":
         print(f"mode={settings.mode}")
@@ -379,6 +402,8 @@ def dispatch(args: argparse.Namespace, settings: Settings) -> int:
         return _control(settings)
     if args.command == "resume":
         return _resume(settings)
+    if args.command == "trap-pack":
+        return _harness(settings, args)
     return 1
 
 
