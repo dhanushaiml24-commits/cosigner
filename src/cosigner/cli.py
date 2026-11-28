@@ -42,6 +42,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("resume", help="owner-only resume after reconciliation")
     harness_sub = sub.add_parser("trap-pack", help="run all supplied inputs through the real pipeline")
     harness_sub.add_argument("--input-dir", help="optional folder of inputs; defaults to the bundled cases")
+    sub.add_parser("demo", help="run four real-code segments in a fresh COSIGNER_HOME")
     return parser
 
 
@@ -369,6 +370,21 @@ def _harness(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def _demo(settings: Settings) -> int:
+    from .demo import DemoError, run_demo
+
+    try:
+        summary = run_demo(settings)
+    except DemoError as exc:
+        print(f"error={exc}")
+        return 2
+    for segment in summary["segments"]:
+        print(f"segment={segment['name']} outcome={segment['outcome']} mode={segment['mode']}")
+    print(f"segments={len(summary['segments'])} mode={summary['mode']}")
+    print(f"transcript={summary['transcript']}")
+    return 0
+
+
 def dispatch(args: argparse.Namespace, settings: Settings) -> int:
     if args.command == "mode":
         print(f"mode={settings.mode}")
@@ -404,6 +420,8 @@ def dispatch(args: argparse.Namespace, settings: Settings) -> int:
         return _resume(settings)
     if args.command == "trap-pack":
         return _harness(settings, args)
+    if args.command == "demo":
+        return _demo(settings)
     return 1
 
 
