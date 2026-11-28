@@ -1,2 +1,3 @@
 *.eml -text
 fixtures/** -text
+tests/trap-pack/inputs/** -text
