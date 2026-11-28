@@ -40,16 +40,22 @@ def _spent_today(db: Database, today: str) -> int:
         conn.close()
 
 
-def run_once(settings: Settings, db: Database, key: bytes) -> list[dict]:
+def run_once(settings: Settings, db: Database, key: bytes, supervisor=None) -> list[dict]:
     """Process everything currently in the inbox; fail closed on bad audit."""
     report = verify_chain(settings.db_path, settings.key_path)
     if not report.ok:
         raise AuditError("audit chain is not clean: " + "; ".join(report.reasons))
+    if supervisor is None:
+        from .kill import Supervisor
+
+        supervisor = Supervisor(settings, db, key)
+    supervisor.before_step()
     settings.ensure_dirs()
     active = replace(settings, mode=select_mode(settings))
     ledger = load_ledger(db)
     results: list[dict] = []
     for ingested in ingest_inbox(settings, db, key):
+        supervisor.before_step()
         item_id = ingested.item_id
         if ingested.decision == Decision.IGNORE_DUPLICATE.value:
             results.append({"item_id": item_id, "decision": Decision.IGNORE_DUPLICATE.value, "reasons": ["EXACT_DUPLICATE"]})

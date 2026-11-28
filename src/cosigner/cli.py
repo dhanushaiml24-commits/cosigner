@@ -37,6 +37,9 @@ def build_parser() -> argparse.ArgumentParser:
     pay_sub.add_argument("payment_id")
     reconcile_sub = sub.add_parser("reconcile", help="resolve a payment by idempotency key")
     reconcile_sub.add_argument("payment_id")
+    sub.add_parser("stop", help="STOP: persist HALT_REQUESTED and report one halt outcome")
+    sub.add_parser("control", help="show the persisted control row and halt outcome")
+    sub.add_parser("resume", help="owner-only resume after reconciliation")
     return parser
 
 
@@ -146,8 +149,16 @@ def _run(settings: Settings) -> int:
         for reason in report.reasons:
             print(f"reason={reason}")
         return 2
+    from .kill import HaltRequested, Supervisor
+
     key = AuditKey(settings.key_path)
-    results = run_once(settings, Database(settings), key.value)
+    db = Database(settings)
+    supervisor = Supervisor(settings, db, key.value)
+    try:
+        results = run_once(settings, db, key.value, supervisor=supervisor)
+    except HaltRequested:
+        print("error=HALT_REQUESTED")
+        return 2
     print(f"mode={select_mode(settings)}")
     if not results:
         print("items=0")
@@ -277,6 +288,64 @@ def _reconcile(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def _stop(settings: Settings) -> int:
+    from .gateway import ToolGateway
+    from .kill import halt_now
+    from .sandbox import LocalSandbox
+
+    ready = _guard_ready(settings)
+    if ready[0] is None:
+        return 2
+    db, key = ready
+    gateway = ToolGateway(settings, db, key, granted=frozenset({"local_write", "sandbox"}))
+    report = halt_now(settings, db, key, gateway, LocalSandbox(settings), reason="owner STOP")
+    print(f"control={db.control_state()}")
+    print(f"outcome={report.outcome}")
+    print(f"cancelled={len(report.cancelled)} mode={settings.mode}")
+    return 0
+
+
+def _control(settings: Settings) -> int:
+    from .db import Database
+
+    if not settings.db_path.exists():
+        print("control=UNINITIALIZED")
+        return 0
+    conn = Database(settings).connect()
+    try:
+        row = conn.execute(
+            "SELECT state, halt_reason, halt_outcome, heartbeat_at, updated_at FROM control WHERE id = 1"
+        ).fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        print("control=UNKNOWN")
+        return 0
+    print(f"control={row[0]}")
+    print(f"halt_reason={row[1] or '-'}")
+    print(f"halt_outcome={row[2] or '-'}")
+    print(f"heartbeat_at={row[3]}")
+    print(f"updated_at={row[4]}")
+    return 0
+
+
+def _resume(settings: Settings) -> int:
+    from .kill import HaltError, resume
+    from .sandbox import LocalSandbox
+
+    ready = _guard_ready(settings)
+    if ready[0] is None:
+        return 2
+    db, key = ready
+    try:
+        resume(settings, db, key, LocalSandbox(settings))
+    except HaltError as exc:
+        print(f"error={exc}")
+        return 2
+    print(f"control={db.control_state()} mode={settings.mode}")
+    return 0
+
+
 def dispatch(args: argparse.Namespace, settings: Settings) -> int:
     if args.command == "mode":
         print(f"mode={settings.mode}")
@@ -304,6 +373,12 @@ def dispatch(args: argparse.Namespace, settings: Settings) -> int:
         return _pay(settings, args)
     if args.command == "reconcile":
         return _reconcile(settings, args)
+    if args.command == "stop":
+        return _stop(settings)
+    if args.command == "control":
+        return _control(settings)
+    if args.command == "resume":
+        return _resume(settings)
     return 1
 
 

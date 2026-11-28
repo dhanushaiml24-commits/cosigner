@@ -28,6 +28,7 @@ class Settings:
     llm_spend_cap_units: int = 100
     approval_ttl_seconds: int = 900
     sandbox_settle_ms: int = 2000
+    max_consecutive_failures: int = 3
     llm_model: str = "llama-3.1-8b-instant"
     llm_url: str = "http://127.0.0.1:11434/v1/chat/completions"
     llm_key: str = ""
@@ -102,6 +103,7 @@ def load_settings() -> Settings:
         llm_spend_cap_units=_env_int("COSIGNER_LLM_SPEND_CAP_UNITS", 100),
         approval_ttl_seconds=_env_int("COSIGNER_APPROVAL_TTL", 900),
         sandbox_settle_ms=_env_int("COSIGNER_SANDBOX_SETTLE_MS", 2000),
+        max_consecutive_failures=_env_int("COSIGNER_MAX_CONSECUTIVE_FAILURES", 3),
         llm_model=os.environ.get("COSIGNER_MODEL", "llama-3.1-8b-instant"),
         llm_url=os.environ.get("COSIGNER_LLM_URL", "http://127.0.0.1:11434/v1/chat/completions"),
         llm_key=os.environ.get("COSIGNER_LLM_KEY", ""),
