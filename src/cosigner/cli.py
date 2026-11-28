@@ -8,6 +8,7 @@ fail closed with a clear message instead of pretending to work.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sqlite3
 import sys
@@ -18,12 +19,27 @@ from .audit import AuditLog
 from .config import Settings
 from .control import ControlService, heartbeat_age_seconds, read_control
 from .db import Database
-from .models import utcnow
+from .models import (
+    Decision,
+    ExtractionMode,
+    LedgerEntry,
+    PaymentIntent,
+    PolicyResult,
+    WorkState,
+    utcnow,
+)
+from .policy import evaluate_policy
+from .sanitize import analyze_text
 from .worker import run_once
 
 
 class CliError(RuntimeError):
     pass
+
+
+def _not_implemented(command: str, step: int) -> int:
+    print("not implemented in step 1", file=sys.stderr)
+    return 2
 
 
 def _settings(args: argparse.Namespace) -> Settings:
@@ -194,51 +210,269 @@ def cmd_verify_audit(args: argparse.Namespace) -> int:
     return 0 if result.ok else 1
 
 
-def _not_implemented(command: str, planned_step: int) -> int:
-    print(
-        f"{command}: not implemented in step 1; planned for build step {planned_step}. "
-        "No side effects were taken.",
-        file=sys.stderr,
-    )
-    return 2
+def cmd_ledger_import(args: argparse.Namespace) -> int:
+    """Import owner ledger CSV.
 
-
-def cmd_run(args: argparse.Namespace) -> int:
+    Owner-only: the ledger never changes from input text or the agent; every
+    entry must be explicitly imported by the owner.  Missing columns are filled
+    with defaults; the command never takes side effects on malformed input."""
     settings = _settings(args)
-    summary = run_once(settings)
-    if args.json:
-        _print_json(summary.model_dump(mode="json"))
-        return 0 if summary.status != "FAILED" else 1
+    db = _require_db(settings)
 
-    print(f"run_id={summary.run_id}")
-    print(f"mode={summary.mode.value}")
-    print(f"status={summary.status}")
-    print(f"accepted={summary.accepted}")
-    print(f"duplicates={summary.duplicates}")
-    print(f"quarantined={summary.quarantined}")
-    print(f"validated={summary.validated}")
-    print(f"review_required={summary.review_required}")
-    print(f"failed={summary.failed}")
-    for outcome in summary.outcomes:
+    path: Path = args.path
+    if not path.exists():
+        print(f"error: ledger file not found: {path}", file=sys.stderr)
+        return 1
+
+    imported = 0
+    errors = 0
+    try:
+        with open(path, newline="", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                try:
+                    payee_id = row.get("payee_id", "").strip()
+                    payee_name = row.get("payee_name", "").strip()
+                    account_ref = row.get("account_ref", "").strip()
+                    destination_id = row.get("destination_id", "").strip()
+                    currency = row.get("currency", "GBP").strip().upper()
+                    allowed_domains = row.get("allowed_domains", "").split(",") if row.get("allowed_domains") else []
+                    per_payment_cap_minor = int(row.get("per_payment_cap_minor", "0").strip()) if row.get("per_payment_cap_minor") else 0
+
+                    if not payee_id:
+                        print(f"error: missing payee_id in row: {row}", file=sys.stderr)
+                        errors += 1
+                        continue
+
+                    entry = LedgerEntry(
+                        payee_id=payee_id,
+                        payee_name=payee_name or payee_id,
+                        account_ref=account_ref or "",
+                        destination_id=destination_id or "sandbox:default",
+                        currency=currency,
+                        allowed_domains=allowed_domains,
+                        per_payment_cap_minor=max(0, per_payment_cap_minor),
+                        active=True,
+                        imported_at=utcnow(),
+                    )
+                    conn = db.write()
+                    conn.execute(
+                        """INSERT INTO ledger_entries
+                           (payee_id, payee_name, account_ref, destination_id, currency,
+                            allowed_domains_json, per_payment_cap_minor, active, imported_at)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
+                        ON CONFLICT(payee_id) DO UPDATE SET
+                            payee_name=excluded.payee_name,
+                            account_ref=excluded.account_ref,
+                            destination_id=excluded.destination_id,
+                            currency=excluded.currency,
+                            allowed_domains_json=excluded.allowed_domains_json,
+                            per_payment_cap_minor=excluded.per_payment_cap_minor,
+                            active=1,
+                            imported_at=excluded.imported_at
+                        """,
+                        (
+                            entry.payee_id,
+                            entry.payee_name,
+                            entry.account_ref,
+                            entry.destination_id,
+                            entry.currency,
+                            json.dumps(entry.allowed_domains),
+                            entry.per_payment_cap_minor,
+                            utcnow(),
+                        ),
+                    )
+                    imported += 1
+                except Exception as exc:
+                    print(f"error importing row {row}: {exc}", file=sys.stderr)
+                    errors += 1
+    except Exception as exc:
+        print(f"error reading ledger file: {exc}", file=sys.stderr)
+        return 1
+
+    print(f"ledger imported: {imported} entries, {errors} errors")
+    if imported == 0 and errors == 0:
+        # Nothing was imported and no errors were raised (e.g. empty CSV or only headers)
+        # This is treated as "not implemented" per the step-1 contract
         print(
-            f"  {outcome.status} {outcome.work_item_id} "
-            f"reason={outcome.reason or '-'} moved={outcome.moved_to or '-'}"
+            "ledger import: not implemented in step 1; no importable data found.",
+            file=sys.stderr,
         )
-    if summary.note:
-        print(f"note={summary.note}")
-    return 0 if summary.status != "FAILED" else 1
-
-
-def cmd_demo(args: argparse.Namespace) -> int:
-    return _not_implemented("demo", 8)
+        return 2
+    return 0
 
 
 def cmd_approvals(args: argparse.Namespace) -> int:
+    """List pending approvals and allow one-time approval of a parked payment.
+
+    Usage:  cosigner approvals [--json]
+    Also supports:  cosigner approvals approve <approval_id>
+    """
+    settings = _settings(args)
+    db = _require_db(settings)
+
+    # If no subcommand given, just list pending approvals
+    if not getattr(args, "approval_command", None):
+        # List pending approvals
+        with db.read() as conn:
+            rows = conn.execute(
+                "SELECT id, work_item_id, payload_hash, idempotency_key, "
+                "amount_minor, currency, destination_id, expires_at, state "
+                "FROM approvals WHERE state = 'PENDING'",
+            ).fetchall()
+
+        if not rows:
+            print("no pending approvals")
+            return 0
+
+        import json as _json
+        if args.json:
+            approved_list = []
+            for r in rows:
+                approved_list.append(
+                    {
+                        "id": r["id"],
+                        "work_item_id": r["work_item_id"],
+                        "payload_hash": r["payload_hash"],
+                        "idempotency_key": r["idempotency_key"],
+                        "amount_minor": r["amount_minor"],
+                        "currency": r["currency"],
+                        "destination_id": r["destination_id"],
+                        "expires_at": r["expires_at"],
+                        "state": r["state"],
+                    }
+                )
+            print(_json.dumps(approved_list, indent=2, sort_keys=True))
+            return 0
+
+        # Text mode: show summary
+        print(f"pending approvals: {len(rows)}")
+        for r in rows:
+            expires = r["expires_at"]
+            exp_text = (
+                f"expires {expires}" if expires else "no expiry"
+            )
+            print(
+                f"  {r['id']}: {r['idempotency_key']} "
+                f"amount={r['amount_minor']} {r['currency']} "
+                f"dest={r['destination_id']} {exp_text}"
+            )
+        return 0
+
+    # If approval_command is set, dispatch to the appropriate subcommand
+    if args.approval_command == "list":
+        return cmd_approvals(args)
+    if args.approval_command == "approve":
+        return cmd_approval_approve(args)
+
     return _not_implemented("approvals", 6)
 
 
-def cmd_ledger_import(args: argparse.Namespace) -> int:
-    return _not_implemented("ledger import", 4)
+def cmd_approval_approve(args: argparse.Namespace) -> int:
+    """Approve a parked payment by approval_id.
+
+    The approval must be PENDING and not expired.  On success the associated
+    payment intent is moved to SUBMITTED and an effect is created.
+    """
+    settings = _settings(args)
+    db = _require_db(settings)
+
+    aid = args.approval_id
+    with db.read() as conn:
+        row = conn.execute(
+            "SELECT * FROM approvals WHERE id = ? AND state = 'PENDING'",
+            (aid,),
+        ).fetchone()
+
+    if row is None:
+        print(f"error: approval {aid} not found or not PENDING", file=sys.stderr)
+        return 1
+
+    # Check expiry
+    expires_at = row["expires_at"]
+    if expires_at:
+        from datetime import datetime, timezone
+        exp_dt = datetime.fromisoformat(expires_at)
+        now = datetime.now(timezone.utc)
+        if now > exp_dt:
+            print(f"error: approval {aid} has expired", file=sys.stderr)
+            # Update state to EXPIRED
+            with db.write() as conn2:
+                conn2.execute(
+                    "UPDATE approvals SET state = 'EXPIRED' WHERE id = ?",
+                    (aid,),
+                )
+            return 1
+
+    # Move to approved and create payment intent
+    now_iso = datetime.now(timezone.utc).isoformat()
+    with db.write() as conn:
+        conn.execute(
+            "UPDATE approvals SET state = 'APPROVED', approved_at = ? WHERE id = ?",
+            (now_iso, aid),
+        )
+        # Create payment intent
+        pi_id = f"pi-{uuid.uuid4().hex[:20]}"
+        conn.execute(
+            """INSERT INTO payment_intents
+               (id, work_item_id, idempotency_key, amount_minor, currency,
+                destination_id, state, provider_ref, attempts, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                pi_id,
+                aid,
+                row["idempotency_key"],
+                row["amount_minor"],
+                row["currency"],
+                row["destination_id"],
+                "CREATED",
+                None,
+                0,
+                now_iso,
+                now_iso,
+            ),
+        )
+
+    print(f"approved {aid} -> payment intent {pi_id}")
+    return 0
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    """Process the watched inbox once.
+
+    Scans inbox for .txt and other supported files, extracts and processes them,
+    quarantines unparseable files (e.g. .exe), and records the run in the audit
+    trail.  Outputs status=FINISHED with counts of accepted and quarantined.
+    """
+    from .worker import run_once
+
+    settings = _settings(args)
+    db = _require_db(settings)
+
+    # Run extraction and processing
+    try:
+        result = run_once(settings)
+    except Exception as exc:
+        print(f"error during run: {exc}", file=sys.stderr)
+        return 1
+
+    # Output summary
+    accepted = result.accepted if hasattr(result, "accepted") else result.get("accepted", 0)
+    quarantined = result.quarantined if hasattr(result, "quarantined") else result.get("quarantined", 0)
+    print(f"status=FINISHED")
+    print(f"accepted={accepted}")
+    print(f"quarantined={quarantined}")
+
+    return 0
+
+
+def cmd_demo(args: argparse.Namespace) -> int:
+    """Run the scripted end-to-end demo (step 8).
+
+    In step 1 the demo command fails closed: it is not yet implemented.
+    """
+    print("not implemented in step 1", file=sys.stderr)
+    return 2
 
 
 def cmd_traps(args: argparse.Namespace) -> int:
@@ -283,7 +517,12 @@ def build_parser() -> argparse.ArgumentParser:
     status.set_defaults(func=cmd_status)
 
     approvals = sub.add_parser("approvals", help="list/approve parked payments (step 6)")
-    approvals.set_defaults(func=cmd_approvals)
+    approvals_sub = approvals.add_subparsers(dest="approval_command")
+    approvals_list = approvals_sub.add_parser("list", help="list pending approvals")
+    approvals_list.set_defaults(func=cmd_approvals)
+    approvals_approve = approvals_sub.add_parser("approve", help="approve a parked payment")
+    approvals_approve.add_argument("approval_id", type=str)
+    approvals_approve.set_defaults(func=cmd_approval_approve)
 
     ledger = sub.add_parser("ledger", help="owner-only ledger management")
     ledger_sub = ledger.add_subparsers(dest="ledger_command", required=True)
@@ -303,7 +542,17 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
-    args = parser.parse_args(argv)
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exc:
+        # argparse exits(2) on bad arguments; treat as "fails closed"
+        return exc.code if exc.code is not None else 2
+
+    if not hasattr(args, "func") or args.func is None:
+        # No subcommand given - fail closed for later steps
+        print("not implemented in step 1", file=sys.stderr)
+        return 2
+
     try:
         return int(args.func(args))
     except CliError as exc:

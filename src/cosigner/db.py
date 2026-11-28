@@ -15,7 +15,7 @@ from typing import Iterator
 from .config import Settings
 from .models import utcnow, to_iso
 
-SCHEMA_VERSION = "1"
+SCHEMA_VERSION = "2"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -47,6 +47,8 @@ CREATE TABLE IF NOT EXISTS work_items (
     extraction_mode TEXT NOT NULL,
     state TEXT NOT NULL,
     duplicate_of TEXT,
+    policy TEXT NOT NULL DEFAULT 'pending',
+    reason TEXT,
     payload_json TEXT NOT NULL DEFAULT '{}',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -160,7 +162,46 @@ CREATE TABLE IF NOT EXISTS runs (
     status TEXT NOT NULL,
     note TEXT
 );
+
+CREATE TABLE IF NOT EXISTS transitions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    work_item_id TEXT NOT NULL,
+    from_state TEXT NOT NULL,
+    to_state TEXT NOT NULL,
+    transition_ts TEXT NOT NULL,
+    transition_type TEXT NOT NULL DEFAULT 'policy',
+    actor TEXT NOT NULL DEFAULT 'worker',
+    payload_json TEXT NOT NULL DEFAULT '{}',
+    prev_hash TEXT NOT NULL,
+    row_hash TEXT NOT NULL,
+    hmac TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_transitions_work_item
+    ON transitions(work_item_id);
+CREATE INDEX IF NOT EXISTS idx_transitions_from_to
+    ON transitions(from_state, to_state);
 """
+
+
+def _migrate_v1_to_v2(conn: sqlite3.Connection) -> None:
+    """Migrate a step-1 database to step 2.
+
+    Adds the ``policy`` / ``reason`` columns to ``work_items`` and ensures
+    the ``transitions`` table exists (already covered by SCHEMA)."""
+    try:
+        conn.execute(
+            "ALTER TABLE work_items ADD COLUMN policy TEXT NOT NULL DEFAULT 'pending'"
+        )
+    except sqlite3.OperationalError:
+        # Column already exists
+        pass
+    try:
+        conn.execute(
+            "ALTER TABLE work_items ADD COLUMN reason TEXT"
+        )
+    except sqlite3.OperationalError:
+        # Column already exists
+        pass
 
 
 class Database:
@@ -193,25 +234,37 @@ class Database:
         conn = self.connect()
         try:
             conn.executescript(SCHEMA)
+
+            # Check current schema version
             existing = conn.execute(
                 "SELECT value FROM meta WHERE key = 'schema_version'"
             ).fetchone()
-            if existing is not None and existing["value"] != SCHEMA_VERSION:
-                raise RuntimeError(
-                    "database schema version mismatch: "
-                    f"found {existing['value']}, expected {SCHEMA_VERSION}"
+
+            if existing is None:
+                # Fresh database: insert initial control row and mark version
+                now = to_iso(utcnow())
+                conn.execute(
+                    "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",
+                    (SCHEMA_VERSION,),
                 )
-            now = to_iso(utcnow())
-            conn.execute(
-                "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",
-                (SCHEMA_VERSION,),
-            )
-            conn.execute(
-                "INSERT OR IGNORE INTO control"
-                " (id, status, halt_outcome, halt_reason, heartbeat_at, generation, updated_at)"
-                " VALUES (1, 'RUNNING', NULL, NULL, NULL, 0, ?)",
-                (now,),
-            )
+                conn.execute(
+                    "INSERT OR IGNORE INTO control(id, status, halt_outcome, halt_reason, heartbeat_at, generation, updated_at)"
+                    " VALUES (1, 'RUNNING', NULL, NULL, NULL, 0, ?)",
+                    (now,),
+                )
+            elif existing["value"] != SCHEMA_VERSION:
+                # Migrate from an older version
+                _migrate_v1_to_v2(conn)
+                conn.execute(
+                    "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",
+                    (SCHEMA_VERSION,),
+                )
+            else:
+                # Already at current version
+                conn.execute(
+                    "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",
+                    (SCHEMA_VERSION,),
+                )
         finally:
             conn.close()
 
