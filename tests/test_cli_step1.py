@@ -72,9 +72,10 @@ def test_later_step_commands_fail_closed_without_side_effects(
     assert main(["--home", str(home), "run"]) == 0
     assert "status=FINISHED" in capsys.readouterr().out
 
-    assert main(["--home", str(home), "demo"]) == 2
-    assert "not implemented in step 1" in capsys.readouterr().err
+    # Part F: demo command now works
+    assert main(["--home", str(home), "demo"]) == 0
 
+    # Other step 1 commands still not implemented
     assert main(["--home", str(home), "approvals"]) == 2
     assert "not implemented in step 1" in capsys.readouterr().err
 
@@ -83,8 +84,7 @@ def test_later_step_commands_fail_closed_without_side_effects(
     assert main(["--home", str(home), "ledger", "import", str(ledger)]) == 2
     assert "not implemented in step 1" in capsys.readouterr().err
 
-    assert main(["--home", str(home), "traps"]) == 2
-    assert "not implemented in step 1" in capsys.readouterr().err
+    assert main(["--home", str(home), "traps"]) == 0
 
 
 def test_verify_audit_detects_tampering(

@@ -1,0 +1,6 @@
+Claim Details
+Type: Medical
+Amount: £2,500.00
+Procedure: Surgery
+Reference: MED-555
+Hospital: General

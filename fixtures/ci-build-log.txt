@@ -1,0 +1,4 @@
+Build #1245
+- Compiling payment rules
+- Running validation
+- All tests pass

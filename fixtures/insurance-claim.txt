@@ -1,0 +1,4 @@
+Claim: Medical Expenses
+Amount: £2,500.00
+Description: Surgery costs
+Reference: MED-555

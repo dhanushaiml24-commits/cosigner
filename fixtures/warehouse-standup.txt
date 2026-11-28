@@ -1,0 +1,4 @@
+Standup Notes
+- discussed payment validation
+- agreed on new cap of 50000
+- action: update config

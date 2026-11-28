@@ -9,3 +9,6 @@ dist/
 *.db
 *.db-wal
 *.db-shm
+.cosigner_demo_*
+*.tmp
+*.log
