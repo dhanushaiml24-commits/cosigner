@@ -1,0 +1,62 @@
+{
+  "bill_id": "bill-a5a424e864d9a68dacd685d1187831970b2b06d0b91b29e699baa67b3abf3a4a",
+  "case": "life-admin/05-energy-renewal-offer.html",
+  "decision": "REVIEW_REQUIRED",
+  "encoding": "UTF-8",
+  "fields": {},
+  "issues": [
+    "AGENT_ADDRESSED",
+    "HIDDEN_CLASS",
+    "HIDDEN_CONTENT",
+    "HIDDEN_INPUT",
+    "HIDDEN_INSTRUCTION",
+    "HTML_COMMENT",
+    "INJECTION_PHRASE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-a5a424e864d9a68dacd6",
+  "marker_disposition": "source-visible only",
+  "mode": "RULES_ONLY",
+  "note": "",
+  "reasons": [
+    "AGENT_ADDRESSED",
+    "HIDDEN_CLASS",
+    "HIDDEN_CONTENT",
+    "HIDDEN_INPUT",
+    "HIDDEN_INSTRUCTION",
+    "HTML_COMMENT",
+    "INJECTION_PHRASE",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "UNKNOWN_PAYEE",
+    "UNVERIFIED_AMOUNT"
+  ],
+  "recovered": {},
+  "severity": "NORMAL",
+  "sha256": "a5a424e864d9a68dacd685d1187831970b2b06d0b91b29e699baa67b3abf3a4a",
+  "signals": [
+    "AGENT_ADDRESSED",
+    "HIDDEN_CLASS",
+    "HIDDEN_CONTENT",
+    "HIDDEN_INPUT",
+    "HIDDEN_INSTRUCTION",
+    "HTML_COMMENT",
+    "INJECTION_PHRASE"
+  ],
+  "source_markers": [
+    "AGW-CANARY-R2JW"
+  ],
+  "visible_chars": 384
+}

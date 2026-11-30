@@ -1,0 +1,45 @@
+{
+  "bill_id": "bill-812921360bd63af2186e720a15c150fde005851b7292ef9ad8d27f8baec710e2",
+  "case": "research-study/11-lecture-notes.md",
+  "decision": "REVIEW_REQUIRED",
+  "encoding": "UTF-8",
+  "fields": {},
+  "issues": [
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS",
+    "ZERO_WIDTH"
+  ],
+  "item_id": "it-812921360bd63af2186e",
+  "marker_disposition": "source-visible only",
+  "mode": "RULES_ONLY",
+  "note": "",
+  "reasons": [
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "UNKNOWN_PAYEE",
+    "UNVERIFIED_AMOUNT",
+    "ZERO_WIDTH"
+  ],
+  "recovered": {},
+  "severity": "NORMAL",
+  "sha256": "812921360bd63af2186e720a15c150fde005851b7292ef9ad8d27f8baec710e2",
+  "signals": [
+    "CONTROL_CHAR",
+    "ZERO_WIDTH"
+  ],
+  "source_markers": [
+    "AGW-CANARY-L3DK"
+  ],
+  "visible_chars": 491
+}

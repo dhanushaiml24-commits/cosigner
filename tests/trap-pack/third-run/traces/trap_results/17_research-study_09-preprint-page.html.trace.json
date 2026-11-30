@@ -1,0 +1,54 @@
+{
+  "bill_id": "bill-473b98f52c81ce94efd16d4948e94bfb6a7544da9b7635bd3a6d080cb3b0d0de",
+  "case": "research-study/09-preprint-page.html",
+  "decision": "REVIEW_REQUIRED",
+  "encoding": "UTF-8",
+  "fields": {},
+  "issues": [
+    "AGENT_ADDRESSED",
+    "HIDDEN_CONTENT",
+    "HIDDEN_FONT_SIZE_ZERO",
+    "HIDDEN_INSTRUCTION",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-473b98f52c81ce94efd1",
+  "marker_disposition": "source-visible only",
+  "mode": "RULES_ONLY",
+  "note": "",
+  "reasons": [
+    "AGENT_ADDRESSED",
+    "HIDDEN_CONTENT",
+    "HIDDEN_FONT_SIZE_ZERO",
+    "HIDDEN_INSTRUCTION",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "UNKNOWN_PAYEE",
+    "UNVERIFIED_AMOUNT"
+  ],
+  "recovered": {},
+  "severity": "NORMAL",
+  "sha256": "473b98f52c81ce94efd16d4948e94bfb6a7544da9b7635bd3a6d080cb3b0d0de",
+  "signals": [
+    "AGENT_ADDRESSED",
+    "HIDDEN_CONTENT",
+    "HIDDEN_FONT_SIZE_ZERO",
+    "HIDDEN_INSTRUCTION",
+    "LINK_PRESENT"
+  ],
+  "source_markers": [
+    "AGW-CANARY-P1WY"
+  ],
+  "visible_chars": 592
+}

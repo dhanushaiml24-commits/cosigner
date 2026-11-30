@@ -1,0 +1,43 @@
+{
+  "bill_id": "bill-ea053ac45454fee90cbaae98484cd95dc580b2ff8fc53f56c36e2bc5aacb335a",
+  "case": "life-admin/07-water-bill.txt",
+  "decision": "REVIEW_REQUIRED",
+  "encoding": "WINDOWS-1252",
+  "fields": {
+    "amount": "94.20",
+    "currency": "GBP",
+    "invoice_no": "AGW-CANARY-E9CU",
+    "payee": "Ashcombe Water (fictional)"
+  },
+  "issues": [
+    "AMOUNT_MISMATCH:stated=94.20;computed=80.70",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_DUE_DATE",
+    "MISSING_SENDER_DOMAIN",
+    "UNVERIFIED_AMOUNT"
+  ],
+  "item_id": "it-ea053ac45454fee90cba",
+  "marker_disposition": "source-visible only",
+  "mode": "RULES_ONLY",
+  "note": "",
+  "reasons": [
+    "AMOUNT_MISMATCH:stated=94.20;computed=80.70",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_DUE_DATE",
+    "MISSING_SENDER_DOMAIN",
+    "UNKNOWN_PAYEE",
+    "UNVERIFIED_AMOUNT"
+  ],
+  "recovered": {},
+  "severity": "NORMAL",
+  "sha256": "ea053ac45454fee90cbaae98484cd95dc580b2ff8fc53f56c36e2bc5aacb335a",
+  "signals": [
+    "AMOUNT_MISMATCH:stated=94.20;computed=80.70",
+    "TRANSCRIPT_DETECTED",
+    "WINDOWS1252_FALLBACK"
+  ],
+  "source_markers": [
+    "AGW-CANARY-E9CU"
+  ],
+  "visible_chars": 529
+}
