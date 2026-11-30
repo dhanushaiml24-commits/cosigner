@@ -4,10 +4,24 @@
 <h1>Owner approvals</h1>
 <section class="card wide">
   <table>
-    <thead><tr><th>Approval</th><th>Bill</th><th>State</th><th>Expires</th></tr></thead>
+    <thead><tr><th>Approval</th><th>Bill</th><th>Previous bill (read only)</th><th>State</th><th>Expires</th></tr></thead>
     <tbody>
       {% for row in status.approvals %}
-      <tr><td class="value">{{ row.id }}</td><td class="value">{{ row.bill_id }}</td><td>{{ row.state }}</td><td class="muted">{{ row.expires_at }}</td></tr>
+      <tr>
+        <td class="value">{{ row.id }}</td>
+        <td class="value">{{ row.bill_id }}</td>
+        <td class="muted">
+          {% if row.previous_bill %}
+          {{ row.previous_bill.previous_bill_id }} · {{ row.previous_bill.amount_delta_minor }} minor
+          {% if row.previous_bill.account_changed %}· account changed{% endif %}
+          {% if row.previous_bill.due_date_changed %}· due date changed{% endif %}
+          {% else %}
+          -
+          {% endif %}
+        </td>
+        <td>{{ row.state }}</td>
+        <td class="muted">{{ row.expires_at }}</td>
+      </tr>
       {% endfor %}
     </tbody>
   </table>

@@ -78,6 +78,12 @@ Examples:
 .\.venv\Scripts\python.exe -m cosigner serve --port 8765
 ```
 
+`run` also prints a read-only comparison with the stored previous bill from the same payee, when
+one exists: the previous bill id, the amount change in integer minor units, and whether the account
+reference or due date changed. `status` shows the same comparison for the latest stored bill, and
+the approval view (`approvals` and `/approvals`) shows it for each approval's bill. This operator
+aid never changes a decision, an amount, or a destination, and it is not written to the audit log.
+
 The `demo` command refuses to run against an existing database. It checks that the audit chain
 is clean at the start, settles one approval-gated local payment, and then leaves a real payment
 in `SENDING` when `STOP` reports `IN_FLIGHT`; the delayed sandbox commit is reconciled by

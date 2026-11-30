@@ -49,7 +49,7 @@ NEXT: all checkpoints complete
 - [x] P1 Watch mode: unattended inbox supervision with safe approval handling
 - [x] P2 General reliability fixes: arithmetic, structure, classification, hostile signals
 - [x] P3 Re-run Trap Pack into the repo and refresh the demo audit export
-- [ ] P4 Previous-bill comparison in status and the approval view
+- [x] P4 Previous-bill comparison in status and the approval view
 - [ ] P5 Demo watcher segment, documentation and final checks
 
-NEXT: P4 Previous-bill comparison
+NEXT: P5 Demo watcher segment and final checks

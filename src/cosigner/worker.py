@@ -6,6 +6,7 @@ import json
 from dataclasses import replace
 
 from .audit import AuditError, append_event, verify_chain
+from .comparison import compare, previous_bill
 from .config import Settings
 from .db import Database
 from .extract import extract_item
@@ -86,6 +87,24 @@ def run_once(settings: Settings, db: Database, key: bytes, supervisor=None) -> l
         )
         bill_id = f"bill-{str(row['fingerprint'])}"
         values = extraction.values
+        comparison_payee = ledger.by_name(values.get("payee", ""))
+        candidate = {
+            "id": bill_id,
+            "invoice_no": values.get("invoice_no", ""),
+            "amount": 0 if validation.money is None else validation.money.amount,
+            "currency": "" if validation.money is None else validation.money.currency,
+            "due_date": validation.due_iso,
+            "account_ref": values.get("account_ref", ""),
+        }
+        if comparison_payee is None:
+            comparison = None
+        else:
+            conn = db.connect()
+            try:
+                prior = previous_bill(conn, comparison_payee.payee_id)
+            finally:
+                conn.close()
+            comparison = compare(candidate, prior)
         if outcome.decision == Decision.PROCEED:
             item_state = ItemState.VALIDATED.value
         elif outcome.decision in (Decision.IGNORE_DUPLICATE, Decision.IGNORED_NOT_A_BILL):
@@ -131,6 +150,7 @@ def run_once(settings: Settings, db: Database, key: bytes, supervisor=None) -> l
                     "severity": outcome.severity,
                     "note": outcome.note,
                     "fields": dict(outcome.fields),
+                    "previous_bill": comparison,
                 }
             )
         )

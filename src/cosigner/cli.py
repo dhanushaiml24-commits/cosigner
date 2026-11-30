@@ -92,6 +92,8 @@ def _status(settings: Settings) -> int:
         print(f"home={settings.home}")
         print(f"mode={settings.mode}")
         return 0
+    from .comparison import latest_bill_with_comparison
+
     db = Database(settings)
     conn = db.connect()
     try:
@@ -100,6 +102,7 @@ def _status(settings: Settings) -> int:
             table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
             for table in ("items", "bills", "effects", "approvals", "payments")
         }
+        latest_bill, previous_comparison = latest_bill_with_comparison(conn)
     finally:
         conn.close()
     report = verify_chain(settings.db_path, settings.key_path)
@@ -112,6 +115,21 @@ def _status(settings: Settings) -> int:
     print(f"audit={report.summary()}")
     for name, value in counts.items():
         print(f"{name}={value}")
+    if latest_bill is not None:
+        print(f"latest_bill={latest_bill['id']}")
+        if previous_comparison is None:
+            print("previous_bill=-")
+        else:
+            print(f"previous_bill={previous_comparison['previous_bill_id']}")
+            print(f"previous_amount_delta_minor={previous_comparison['amount_delta_minor']}")
+            print(
+                "previous_account_changed="
+                + ("true" if previous_comparison["account_changed"] else "false")
+            )
+            print(
+                "previous_due_date_changed="
+                + ("true" if previous_comparison["due_date_changed"] else "false")
+            )
     from .watch import watch_status
 
     status = watch_status(settings)
@@ -220,6 +238,14 @@ def _run(settings: Settings) -> int:
     for item in results:
         reasons = redact_text(",".join(item["reasons"]))
         print(f"item={item['item_id']} decision={item['decision']} reasons={reasons}")
+        previous = item.get("previous_bill")
+        if previous:
+            print(
+                f"item={item['item_id']} previous_bill={previous['previous_bill_id']}"
+                f" amount_delta_minor={previous['amount_delta_minor']}"
+                f" account_changed={str(previous['account_changed']).lower()}"
+                f" due_date_changed={str(previous['due_date_changed']).lower()}"
+            )
     return 0
 
 
@@ -273,6 +299,7 @@ def _prepare_payments(settings: Settings) -> int:
 
 
 def _approvals(settings: Settings) -> int:
+    from .comparison import comparison_for_bill
     from .db import Database
 
     if not settings.db_path.exists():
@@ -283,10 +310,21 @@ def _approvals(settings: Settings) -> int:
         rows = conn.execute(
             "SELECT id, bill_id, state, expires_at FROM approvals ORDER BY created_at, id"
         ).fetchall()
+        comparisons = {
+            str(row[1]): comparison_for_bill(conn, str(row[1])) for row in rows
+        }
     finally:
         conn.close()
     for row in rows:
         print(f"approval={row[0]} bill={row[1]} state={row[2]} expires={row[3]}")
+        previous = comparisons.get(str(row[1]))
+        if previous:
+            print(
+                f"approval={row[0]} previous_bill={previous['previous_bill_id']}"
+                f" amount_delta_minor={previous['amount_delta_minor']}"
+                f" account_changed={str(previous['account_changed']).lower()}"
+                f" due_date_changed={str(previous['due_date_changed']).lower()}"
+            )
     return 0
 
 

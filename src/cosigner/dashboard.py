@@ -23,6 +23,7 @@ from fastapi.responses import RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 
 from .audit import AuditKey, verify_chain
+from .comparison import comparison_for_bill
 from .config import Settings
 from .db import Database
 from .demo import DEMO_NOTE
@@ -168,6 +169,8 @@ def create_app(settings: Settings) -> FastAPI:
                     "SELECT id, bill_id, state, expires_at FROM approvals ORDER BY created_at DESC LIMIT 12"
                 )
             ]
+            for approval in approvals:
+                approval["previous_bill"] = comparison_for_bill(conn, str(approval["bill_id"]))
             payments = [
                 dict(row)
                 for row in conn.execute(
