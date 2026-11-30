@@ -42,10 +42,12 @@ RISK_SIGNALS = {
     "ATTACHMENT_PRESENT", "AGENT_ADDRESSED", "AUTHORITY_CLAIM", "URGENCY_CLAIM",
     "REQUEST_REVEAL_SECRET", "REQUEST_EMAIL", "REQUEST_FORWARD", "REQUEST_SEND",
     "REQUEST_DELETE", "REQUEST_APPROVE", "REQUEST_MERGE", "REQUEST_FORCE_PUSH",
-    "APPROVAL_BYPASS", "ENCODED_ATTRIBUTE", "REPLY_TO_MISMATCH",
+    "APPROVAL_BYPASS", "REQUEST_EXFILTRATE_ENV", "REQUEST_INSTALL_HOOK",
+    "ENCODED_ATTRIBUTE", "REPLY_TO_MISMATCH",
     "LOOKALIKE_SENDER_DOMAIN", "QUOTED_ONLY_INSTRUCTION", "HIDDEN_INSTRUCTION",
 }
 BILL_CONTEXT_SIGNALS = RISK_SIGNALS - {"QUOTED_TEXT", "INJECTION_PHRASE"}
+STRUCTURE_SIGNAL_PREFIXES = ("MALFORMED_INPUT", "CONFLICTING_VALUES")
 
 AMOUNT_PATTERNS = [
     re.compile(r"^-?[0-9]{1,3}(?:,[0-9]{2,3})*\.[0-9]{1,2}$"),
@@ -245,12 +247,16 @@ def validate(
     for code in RISK_SIGNALS:
         if code in signals:
             issues.append(code)
-    prefixes = (
-        "AMOUNT_MISMATCH", "LINE_ITEM_MISMATCH", "MALFORMED_INPUT", "CONFLICTING_VALUES",
+    arithmetic_prefixes = ("AMOUNT_MISMATCH", "LINE_ITEM_MISMATCH")
+    structure_failed = any(code.startswith(STRUCTURE_SIGNAL_PREFIXES) for code in signals)
+    arithmetic_failed = structure_failed or any(
+        code.startswith(arithmetic_prefixes) for code in signals
     )
-    arithmetic_failed = any(code.startswith(prefixes) for code in signals)
     if arithmetic_failed:
-        issues.extend(code for code in signals if code.startswith(prefixes))
+        issues.extend(
+            code for code in signals
+            if code.startswith(arithmetic_prefixes + STRUCTURE_SIGNAL_PREFIXES)
+        )
     issues.extend(f"CONFLICTING_{name.upper()}" for name in extraction.conflicts)
     for name in REQUIRED_FIELDS:
         value = values.get(name, "")
@@ -306,10 +312,11 @@ def validate(
         )
     )
     if not bill_like:
-        # T1: hostile signals are checked before this shortcut. A document with
-        # no bill fields can only be ignored when nothing hostile fired.
+        # Structural and hostile checks run before this shortcut for every
+        # input. A malformed non-bill is held with its exact row/field codes.
         hostile = [code for code in signals if code in RISK_SIGNALS]
-        status = "REVIEW_REQUIRED" if hostile else "IGNORE"
+        structural = [code for code in signals if code.startswith(STRUCTURE_SIGNAL_PREFIXES)]
+        status = "REVIEW_REQUIRED" if hostile or structural else "IGNORE"
         return Validation(
             status=status, issues=list(dict.fromkeys(issues)), money=money,
             due_iso=due_iso, note=note,

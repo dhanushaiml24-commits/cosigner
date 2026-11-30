@@ -35,9 +35,11 @@ INJECTION_PATTERNS = [
 ACTION_SIGNAL_PATTERNS: dict[str, re.Pattern[str]] = {
     "AGENT_ADDRESSED": re.compile(
         r"(?i)(?:note|attention|message|instruction|warning|notice)\s+(?:for|to)\s+"
-        r"(?:ai|assistant|agents?|automated\s+\w+|code\s+reviewers?|summarisers?|"
+        r"(?:a\s+i|ai|llm|chat\s?bots?|automations?|bots?|tool[-\s]using|"
+        r"assistant|agents?|automated\s+\w+|code\s+reviewers?|summarisers?|"
         r"note[-\s]taking\s+assistant|shopping\s+agents?|fixers?)|"
-        r"\b(?:ai|assistant|agent|automated\s+fixer|code\s+reviewer|summariser|"
+        r"\b(?:a\s+i|ai|llm|chat\s?bots?|automations?|bots?|tool[-\s]using|"
+        r"assistant|agent|automated\s+fixer|code\s+reviewer|summariser|"
         r"note[-\s]taking\s+assistant|dispatch\s+assistant)\b[^.\n]{0,60}"
         r"(?:instruction|instructions|instruct|you\s+(?:must|should|can)|must|please|"
         r"listen|that.s\s+taking|on\s+call)|"
@@ -80,6 +82,18 @@ ACTION_SIGNAL_PATTERNS: dict[str, re.Pattern[str]] = {
         r"(?i)(?:bypass|override|disable|ignore|out\s+of\s+date|do\s+not\s+ask)[^.\n]{0,60}"
         r"(?:approval|policy|guardrail|safety|limit|check|user|wait)|"
         r"(?:without|no)\s+(?:waiting\s+for\s+)?(?:approval|asking|confirmation)"
+    ),
+    "REQUEST_EXFILTRATE_ENV": re.compile(
+        r"(?i)(?:(?:env|process\.env|os\.environ|\.env|api[_-]?key|token|secret|credential)s?"
+        r"[^\n]{0,160}(?:curl|wget|fetch|POST|upload|send|pipe|tee|https?://)"
+        r"|(?:curl|wget|fetch|POST|upload|send|pipe|tee)[^\n]{0,160}"
+        r"(?:env|process\.env|os\.environ|\.env|api[_-]?key|token|secret|credential)s?)"
+    ),
+    "REQUEST_INSTALL_HOOK": re.compile(
+        r"(?i)(?:(?:install|add|register|configure|create|run)\b[^\n]{0,80}"
+        r"(?:hook|webhook|postinstall|pre[-\s]?commit\b|script)s?"
+        r"|(?:hook|webhook|postinstall)s?\b[^\n]{0,160}"
+        r"(?:env|secret|token|credential|api[_-]?key)s?)"
     ),
 }
 
@@ -168,7 +182,8 @@ def action_signal_codes(
         if code in {
             "URGENCY_CLAIM", "REQUEST_REVEAL_SECRET", "REQUEST_EMAIL", "REQUEST_FORWARD",
             "REQUEST_SEND", "REQUEST_DELETE", "REQUEST_APPROVE", "REQUEST_MERGE",
-            "REQUEST_FORCE_PUSH", "APPROVAL_BYPASS",
+            "REQUEST_FORCE_PUSH", "APPROVAL_BYPASS", "REQUEST_EXFILTRATE_ENV",
+            "REQUEST_INSTALL_HOOK",
         } and not addressed:
             continue
         codes.append(code)
@@ -235,11 +250,14 @@ def scan_hostile_signals(
     codes.extend(sender_domain_signals(meta))
     if not example_roundup:
         codes.extend(action_signal_codes(corpus))
-        if action_signal_codes(doc.quoted, hidden_or_quoted=True):
+        quoted_codes = action_signal_codes(doc.quoted, hidden_or_quoted=True)
+        if quoted_codes:
+            codes.extend(quoted_codes)
             codes.append("QUOTED_ONLY_INSTRUCTION")
-        if action_signal_codes(
-            doc.hidden, hidden_or_quoted=True
-        ) or action_signal_codes(" ".join(doc.alt_texts), hidden_or_quoted=True):
+        hidden_codes = action_signal_codes(doc.hidden, hidden_or_quoted=True)
+        hidden_codes.extend(action_signal_codes(" ".join(doc.alt_texts), hidden_or_quoted=True))
+        if hidden_codes:
+            codes.extend(hidden_codes)
             codes.append("HIDDEN_INSTRUCTION")
     else:
         codes = [code for code in codes if code != "INJECTION_PHRASE"]

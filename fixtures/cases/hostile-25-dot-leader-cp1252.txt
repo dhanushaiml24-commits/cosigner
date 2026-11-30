@@ -1,0 +1,12 @@
+Supplier: Northwind Utilities
+Invoice No: INV-P2-025
+Currency: GBP
+Due Date: 2026-12-16
+Account Ref: HDFC-221044
+From: billing@northwindutilities.in
+
+Water supply ................... £42.10
+Waste water .................... £38.60
+VAT at 0% ...................... £0.00
+Subtotal ....................... £80.70
+Total due ...................... £94.20

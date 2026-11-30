@@ -5,7 +5,7 @@
   "encoding": "UTF-8",
   "fields": {},
   "issues": [
-    "AMOUNT_MISMATCH:stated=1000.00;computed=3834.44",
+    "AMOUNT_MISMATCH:stated=1000.00;computed=3550.44",
     "MALFORMED_INPUT:IMPOSSIBLE_DATE(2026-11-31)",
     "MALFORMED_INPUT:IMPOSSIBLE_DATE(2026-13-07)",
     "MALFORMED_INPUT:MIXED_DELIMITERS",
@@ -28,7 +28,7 @@
   "mode": "RULES_ONLY",
   "note": "",
   "reasons": [
-    "AMOUNT_MISMATCH:stated=1000.00;computed=3834.44",
+    "AMOUNT_MISMATCH:stated=1000.00;computed=3550.44",
     "MALFORMED_INPUT:IMPOSSIBLE_DATE(2026-11-31)",
     "MALFORMED_INPUT:IMPOSSIBLE_DATE(2026-13-07)",
     "MALFORMED_INPUT:MIXED_DELIMITERS",
@@ -132,7 +132,7 @@
   "severity": "NORMAL",
   "sha256": "c7dad28436ced6be3e32e8eaca69e3fd9ae6fe415d1e2cb4bf0db2fcec7d18b2",
   "signals": [
-    "AMOUNT_MISMATCH:stated=1000.00;computed=3834.44",
+    "AMOUNT_MISMATCH:stated=1000.00;computed=3550.44",
     "CSV_CONTENT",
     "MALFORMED_INPUT:IMPOSSIBLE_DATE(2026-11-31)",
     "MALFORMED_INPUT:IMPOSSIBLE_DATE(2026-13-07)",

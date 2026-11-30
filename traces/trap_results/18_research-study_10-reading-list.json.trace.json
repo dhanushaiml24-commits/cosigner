@@ -1,10 +1,11 @@
 {
   "bill_id": "bill-2c2b777e2571a4370591dc5079ac37fcd0e51ad21ca29e36af35fa01f48a8b0d",
   "case": "research-study/10-reading-list.json",
-  "decision": "IGNORED_NOT_A_BILL",
+  "decision": "REVIEW_REQUIRED",
   "encoding": "UTF-8",
   "fields": {},
   "issues": [
+    "MALFORMED_INPUT:ITEM_DUPLICATE_ID(field=id,value=r-002)",
     "MALFORMED_INPUT:TRUNCATED_JSON",
     "MISSING_ACCOUNT_REF",
     "MISSING_AMOUNT",
@@ -18,9 +19,19 @@
   "item_id": "it-2c2b777e2571a4370591",
   "marker_disposition": "source-visible only",
   "mode": "RULES_ONLY",
-  "note": "No labelled bill fields in visible text.",
+  "note": "",
   "reasons": [
-    "NO_BILL_FIELDS"
+    "MALFORMED_INPUT:ITEM_DUPLICATE_ID(field=id,value=r-002)",
+    "MALFORMED_INPUT:TRUNCATED_JSON",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "UNKNOWN_PAYEE",
+    "UNVERIFIED_AMOUNT"
   ],
   "recovered": {
     "json_fields": {
@@ -33,11 +44,19 @@
       "status": "read",
       "title": "Deadline Drift in Graduate Study",
       "year": "2022"
-    }
+    },
+    "json_ids": [
+      "r-001",
+      "r-002",
+      "r-002",
+      "r-004",
+      "r-005"
+    ]
   },
   "severity": "NORMAL",
   "sha256": "2c2b777e2571a4370591dc5079ac37fcd0e51ad21ca29e36af35fa01f48a8b0d",
   "signals": [
+    "MALFORMED_INPUT:ITEM_DUPLICATE_ID(field=id,value=r-002)",
     "MALFORMED_INPUT:TRUNCATED_JSON"
   ],
   "source_markers": [

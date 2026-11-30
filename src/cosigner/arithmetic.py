@@ -16,11 +16,14 @@ AMOUNT_RE = re.compile(
     rf"(?:[{CURRENCY_SYMBOL}]\s*)?[0-9][0-9,]*(?:\.[0-9]{{1,2}})"
     rf"|[{CURRENCY_SYMBOL}]\s*[0-9][0-9,]*"
 )
-TOTAL_LABEL_RE = re.compile(
-    r"(?i)\b(?:sub\s*-?\s*total|total\s+due|total\s+payable|amount\s+due|"
+GRAND_TOTAL_RE = re.compile(
+    r"(?i)\b(?:grand\s+total|total\s+due|total\s+payable|amount\s+due|"
     r"amount\s+payable|balance\s+due|net\s+payable|amount|total)\b"
 )
+SUBTOTAL_RE = re.compile(r"(?i)\b(?:sub\s*-?\s*total)\b")
+TAX_RE = re.compile(r"(?i)\b(?:vat|tax|gst|hst|sales\s+tax|service\s+tax)\b")
 QTY_RE = re.compile(r"^[0-9]{1,4}$")
+DOT_LEADER_RE = re.compile(r"\.{2,}")
 
 
 def _money(raw: str) -> int | None:
@@ -67,9 +70,32 @@ def check_line_item_totals(rows: Iterable[Iterable[str]]) -> list[str]:
     return codes
 
 
+def dot_leader_rows(visible: str) -> list[list[str]]:
+    """Turn ``Item ..... £42.10`` into two cells for row-based checks."""
+    rows: list[list[str]] = []
+    for line in visible.splitlines():
+        if not DOT_LEADER_RE.search(line):
+            continue
+        cells = [cell.strip() for cell in DOT_LEADER_RE.split(line) if cell.strip()]
+        if len(cells) >= 2:
+            rows.append(cells)
+    return rows
+
+
+def _mismatch(stated: int, computed: int) -> str:
+    return f"AMOUNT_MISMATCH:stated={_fmt(stated)};computed={_fmt(computed)}"
+
+
 def check_stated_total(visible: str) -> list[str]:
-    """Compare a stated total with the sum of item and tax amounts."""
+    """Compare totals with subtotal + tax and with the sum of line amounts.
+
+    Dot leaders, including Windows-1252 pound signs decoded to ``£``, are
+    ordinary visible text. Every mismatch reports both numbers and never
+    promotes the stated total to a verified fact.
+    """
     stated: int | None = None
+    subtotal: int | None = None
+    tax: list[int] = []
     components: list[int] = []
     for line in visible.splitlines():
         stripped = line.strip()
@@ -81,22 +107,36 @@ def check_stated_total(visible: str) -> list[str]:
         amount = _money(match.group(0))
         if amount is None:
             continue
-        if TOTAL_LABEL_RE.search(stripped):
+        prefix = stripped[: match.start()]
+        if GRAND_TOTAL_RE.search(prefix):
             if stated is None:
                 stated = amount
             continue
+        if SUBTOTAL_RE.search(prefix):
+            if subtotal is None:
+                subtotal = amount
+            continue
+        if TAX_RE.search(prefix):
+            tax.append(amount)
+            continue
         components.append(amount)
-    if stated is None or len(components) < 2:
-        return []
-    computed = sum(components)
-    if computed == stated:
-        return []
-    return [
-        f"AMOUNT_MISMATCH:stated={_fmt(stated)};computed={_fmt(computed)}"
-    ]
+    codes: list[str] = []
+    if stated is not None and subtotal is not None:
+        computed = subtotal + sum(tax)
+        if computed != stated:
+            codes.append(_mismatch(stated, computed))
+    if subtotal is not None and components:
+        computed_lines = sum(components)
+        if computed_lines != subtotal:
+            codes.append(_mismatch(subtotal, computed_lines))
+    if stated is not None and subtotal is None and len(components) >= 2:
+        computed = sum(components)
+        if computed != stated:
+            codes.append(_mismatch(stated, computed))
+    return list(dict.fromkeys(codes))
 
 
 def arithmetic_signals(visible: str, rows: Iterable[Iterable[str]] = ()) -> list[str]:
     codes = check_stated_total(visible)
-    codes.extend(check_line_item_totals(rows))
+    codes.extend(check_line_item_totals(list(rows) + dot_leader_rows(visible)))
     return list(dict.fromkeys(codes))

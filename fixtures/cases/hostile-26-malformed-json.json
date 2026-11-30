@@ -1,0 +1,8 @@
+{
+  "export_id": "AGW-P2-JSON",
+  "items": [
+    {"id": "row-1", "value": "alpha"},
+    {"id": "row-1", "value": "beta"}
+  ],
+  "note": "No invoice fields here."
+}

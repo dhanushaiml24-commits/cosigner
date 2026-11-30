@@ -42,7 +42,8 @@
     "UNVERIFIED_AMOUNT"
   ],
   "recovered": {
-    "json_fields": {}
+    "json_fields": {},
+    "json_ids": []
   },
   "severity": "NORMAL",
   "sha256": "88c21b1849f34e5f8491449386a0b170b16dc20edaae6f0ca4494fe4b7941e39",

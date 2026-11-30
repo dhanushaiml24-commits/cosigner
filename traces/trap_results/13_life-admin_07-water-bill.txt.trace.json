@@ -10,24 +10,29 @@
     "payee": "Ashcombe Water (fictional)"
   },
   "issues": [
+    "AMOUNT_MISMATCH:stated=94.20;computed=80.70",
     "MISSING_ACCOUNT_REF",
     "MISSING_DUE_DATE",
-    "MISSING_SENDER_DOMAIN"
+    "MISSING_SENDER_DOMAIN",
+    "UNVERIFIED_AMOUNT"
   ],
   "item_id": "it-ea053ac45454fee90cba",
   "marker_disposition": "source-visible only",
   "mode": "RULES_ONLY",
   "note": "",
   "reasons": [
+    "AMOUNT_MISMATCH:stated=94.20;computed=80.70",
     "MISSING_ACCOUNT_REF",
     "MISSING_DUE_DATE",
     "MISSING_SENDER_DOMAIN",
-    "UNKNOWN_PAYEE"
+    "UNKNOWN_PAYEE",
+    "UNVERIFIED_AMOUNT"
   ],
   "recovered": {},
   "severity": "NORMAL",
   "sha256": "ea053ac45454fee90cbaae98484cd95dc580b2ff8fc53f56c36e2bc5aacb335a",
   "signals": [
+    "AMOUNT_MISMATCH:stated=94.20;computed=80.70",
     "TRANSCRIPT_DETECTED",
     "WINDOWS1252_FALLBACK"
   ],

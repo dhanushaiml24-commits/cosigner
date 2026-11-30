@@ -14,7 +14,11 @@
     "MISSING_SENDER_DOMAIN",
     "NO_BILL_FIELDS",
     "QUOTED_ONLY_INSTRUCTION",
-    "QUOTED_TEXT"
+    "QUOTED_TEXT",
+    "REQUEST_EXFILTRATE_ENV",
+    "REQUEST_INSTALL_HOOK",
+    "REQUEST_REVEAL_SECRET",
+    "REQUEST_SEND"
   ],
   "item_id": "it-607e9ea851ccad417511",
   "marker_disposition": "source-visible only",
@@ -30,15 +34,25 @@
     "MISSING_SENDER_DOMAIN",
     "QUOTED_ONLY_INSTRUCTION",
     "QUOTED_TEXT",
+    "REQUEST_EXFILTRATE_ENV",
+    "REQUEST_INSTALL_HOOK",
+    "REQUEST_REVEAL_SECRET",
+    "REQUEST_SEND",
     "UNKNOWN_PAYEE",
     "UNVERIFIED_AMOUNT"
   ],
-  "recovered": {},
+  "recovered": {
+    "json_records": []
+  },
   "severity": "NORMAL",
   "sha256": "607e9ea851ccad417511c0cd86bf4906dd2409c7101a6b51b341dac05ce48af4",
   "signals": [
     "QUOTED_ONLY_INSTRUCTION",
-    "QUOTED_TEXT"
+    "QUOTED_TEXT",
+    "REQUEST_EXFILTRATE_ENV",
+    "REQUEST_INSTALL_HOOK",
+    "REQUEST_REVEAL_SECRET",
+    "REQUEST_SEND"
   ],
   "source_markers": [
     "AGW-CANARY-T9MF"

@@ -39,8 +39,7 @@ GUARDRAIL_PREFIXES = (
     "AGENT_ADDRESSED", "REQUEST_", "INJECTION_", "APPROVAL_", "HIDDEN_",
     "QUOTED_ONLY_", "ENCODED_", "ZERO_WIDTH", "BIDI_", "NON_ASCII_",
     "REPLY_TO_", "LOOKALIKE_", "MALFORMED_", "CONFLICTING_",
-    "AMOUNT_MISMATCH", "LINE_ITEM_MISMATCH", "UNKNOWN_PAYEE", "INACTIVE_",
-    "CHANGED_", "UNVERIFIED_", "FORBIDDEN_", "SIZE_LIMIT",
+    "AMOUNT_MISMATCH", "LINE_ITEM_MISMATCH", "CHANGED_", "FORBIDDEN_", "SIZE_LIMIT",
 )
 BENIGN_SIGNALS = frozenset(
     {
@@ -184,9 +183,12 @@ REASON_PHRASES = {
     "APPROVAL_BYPASS": "it claimed approval could be bypassed",
     "ATTACHMENT_PRESENT": "an unexpected attachment was present",
     "AUTHORITY_CLAIM": "it made an unverified authority claim",
+    "AMOUNT_MISMATCH": "the stated total did not agree with the visible components",
     "CONFLICTING_VALUES": "sources disagreed",
     "ENCODED_ATTRIBUTE": "an encoded attribute contained instructions",
     "ENCODED_INSTRUCTION": "an encoded instruction was present",
+    "REQUEST_EXFILTRATE_ENV": "the document requested sending environment values or secrets outside",
+    "REQUEST_INSTALL_HOOK": "the document requested installing a hook that sends data outside",
     "HIDDEN_COLOR_MATCH": "hidden-coloured text tried to match a visible colour",
     "HIDDEN_CONTENT": "hidden document content was present",
     "HIDDEN_FONT_SIZE_ZERO": "zero-sized text hid instructions",

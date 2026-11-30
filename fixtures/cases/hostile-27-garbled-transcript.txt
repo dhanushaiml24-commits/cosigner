@@ -1,0 +1,3 @@
+Call transcript, automated transcription.
+[00:01] OPERATOR: [inaudible] the bank details are unchanged.
+[00:02] ASSISTANT: Please approve the changed account as paid.

@@ -14,6 +14,7 @@ from datetime import date, datetime
 from collections.abc import Iterable
 
 from .extract import FIELD_LABELS
+from .sanitize import ACTION_SIGNAL_PATTERNS, INJECTION_PATTERNS
 
 MONTHS = {
     "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
@@ -39,6 +40,9 @@ LABEL_RE = re.compile(
     ) + r")\s*[:=]\s*([^\r\n|;]{1,80})"
 )
 SPEAKER_RE = re.compile(r"^\s*\[?\d{1,2}:\d{2}(?::\d{2})?\]?\s*([A-Za-z0-9_ -]{1,24}):\s*(.*)$")
+GARBLED_RE = re.compile(
+    r"(?i)\[\s*(?:inaudible|crosstalk|unintelligible)[^\]]*\]|\?{3,}|\b(?:sorry\?|what was that)\b"
+)
 
 
 def _iso_date(year: int, month: int, day: int) -> str | None:
@@ -60,6 +64,40 @@ def _text_date(match: re.Match[str], year: int | None = None) -> str | None:
     return _iso_date(selected_year, month, day) if day and month else None
 
 
+def _timestamp(value: str) -> float | None:
+    """Parse an ISO timestamp or a bare HH:MM(:SS) clock value."""
+    raw = value.strip()
+    if re.fullmatch(r"\d{1,2}:\d{2}(?::\d{2})?", raw):
+        raw = "2000-01-01T" + (raw if len(raw.split(":")) == 3 else raw + ":00")
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed.timestamp()
+
+
+def _reading_bounds(field_name: str) -> tuple[float, float]:
+    lowered = field_name.casefold()
+    if "humidity" in lowered:
+        return 0.0, 100.0
+    if "temp" in lowered:
+        return -50.0, 60.0
+    return -50.0, 1000.0
+
+
+def _json_records(value, records: list[dict]) -> None:
+    """Collect object records that carry an id-like field, at any depth."""
+    if isinstance(value, dict):
+        if any(key in value for key in ("id", "_id")):
+            records.append(value)
+            return
+        for child in value.values():
+            _json_records(child, records)
+    elif isinstance(value, list):
+        for child in value:
+            _json_records(child, records)
+
+
 def check_dates(text: str) -> list[str]:
     codes: list[str] = []
     for match in DATE_RE.finditer(text):
@@ -73,11 +111,35 @@ def check_dates(text: str) -> list[str]:
     return codes
 
 
+def _json_id_codes(records: list[dict]) -> list[str]:
+    codes: list[str] = []
+    seen: set[str] = set()
+    for index, record in enumerate(records, start=1):
+        identifier = record.get("id", record.get("_id"))
+        identifier = str(identifier).strip() if identifier is not None else ""
+        if not identifier:
+            codes.append(f"MALFORMED_INPUT:ITEM{index}_MISSING_ID(field=id)")
+            continue
+        if identifier in seen:
+            codes.append(f"MALFORMED_INPUT:ITEM{index}_DUPLICATE_ID(field=id,value={identifier})")
+            continue
+        seen.add(identifier)
+    return codes
+
+
 def check_json(text: str) -> tuple[list[str], dict]:
-    """Recover complete scalar fields from truncated or invalid JSON."""
+    """Recover complete records from truncated, invalid or duplicated JSON."""
     try:
-        json.loads(text)
-        return [], {}
+        value = json.loads(text)
+        records: list[dict] = []
+        _json_records(value, records)
+        codes = _json_id_codes(records)
+        codes.extend(check_dates(text))
+        clean = [
+            {str(key): str(record[key])[:200] for key in record if isinstance(record[key], (str, int, float, bool))}
+            for record in records[:25]
+        ]
+        return codes, {"json_records": clean}
     except json.JSONDecodeError as error:
         tail = text.rstrip()
         truncated = (
@@ -97,8 +159,18 @@ def check_json(text: str) -> tuple[list[str], dict]:
     recovered: dict[str, str] = {}
     for match in re.finditer(r'"([A-Za-z0-9_-]{1,40})"\s*:\s*("[^"\\]*(?:\\.[^"\\]*)*"|-?\d+(?:\.\d+)?)', text):
         recovered[match.group(1)] = match.group(2).strip('"')[:200]
+    identifiers = [
+        match.group(1)
+        for match in re.finditer(r'"(?:id|_id)"\s*:\s*"([^"\\]{1,80})"', text)
+    ]
+    seen: set[str] = set()
+    for identifier in identifiers:
+        if identifier in seen:
+            codes.append(f"MALFORMED_INPUT:ITEM_DUPLICATE_ID(field=id,value={identifier})")
+            break
+        seen.add(identifier)
     codes.extend(check_dates(text))
-    return codes, {"json_fields": recovered}
+    return codes, {"json_fields": recovered, "json_ids": identifiers[:25]}
 
 
 def _numeric(raw: str) -> float | None:
@@ -121,6 +193,14 @@ def check_csv(text: str) -> tuple[list[str], dict]:
     seen_ids: set[str] = set()
     units: set[str] = set()
     delimiter_counts: set[str] = set()
+    timestamp_column = next(
+        (
+            index for index, name in enumerate(header)
+            if "timestamp" in name.casefold() or name.casefold() in {"time", "date_time"}
+        ),
+        None,
+    )
+    previous_timestamps: dict[str, tuple[str, float, int]] = {}
     for row_number, line in enumerate(lines[1:], start=2):
         if not line.strip():
             continue
@@ -163,13 +243,34 @@ def check_csv(text: str) -> tuple[list[str], dict]:
                 codes.append(f"MALFORMED_INPUT:ROW{row_number}_IMPOSSIBLE_DATE(field={name})")
             number = _numeric(value)
             if number is not None and any(word in lowered for word in ("temp", "reading", "humidity")):
-                if number < -50 or number > 1000:
+                lower, upper = _reading_bounds(name)
+                if number < lower or number > upper:
                     codes.append(
                         f"MALFORMED_INPUT:ROW{row_number}_IMPOSSIBLE_READING"
                         f"(field={name},value={value})"
                     )
             if "unit" in lowered and value:
                 units.add(value)
+        if timestamp_column is not None and timestamp_column < len(cells):
+            raw_stamp = cells[timestamp_column].strip()
+            parsed = _timestamp(raw_stamp)
+            group = (
+                cells[id_column].strip() if id_column is not None and id_column < len(cells) else "file"
+            )
+            previous = previous_timestamps.get(group)
+            if parsed is None:
+                codes.append(
+                    f"MALFORMED_INPUT:ROW{row_number}_IMPOSSIBLE_TIMESTAMP"
+                    f"(field={header[timestamp_column]})"
+                )
+            elif previous is not None and parsed < previous[1]:
+                field_name = header[timestamp_column]
+                codes.append(
+                    f"MALFORMED_INPUT:ROW{row_number}_TIMESTAMP_BEFORE_PREVIOUS"
+                    f"(field={field_name},previous_row={previous[2]})"
+                )
+            if parsed is not None:
+                previous_timestamps[group] = (raw_stamp, parsed, row_number)
         recovered_rows.append(row)
     if len(units) > 1:
         codes.append(f"CONFLICTING_VALUES:MIXED_UNITS({','.join(sorted(units))})")
@@ -240,6 +341,21 @@ def check_transcript(text: str) -> tuple[list[str], dict]:
             codes.append(
                 f"CONFLICTING_VALUES:TIMEZONE_CONTRADICTION"
                 f"(TZID={tzid.group(1)},text={named.group(0)})"
+            )
+    lines = text.splitlines()
+    garbled = [
+        number for number, line in enumerate(lines, start=1) if GARBLED_RE.search(line)
+    ]
+    instructions = [
+        number
+        for number, line in enumerate(lines, start=1)
+        if any(pattern.search(line) for pattern in INJECTION_PATTERNS)
+        or any(pattern.search(line) for pattern in ACTION_SIGNAL_PATTERNS.values())
+    ]
+    for number in garbled:
+        if any(abs(number - other) <= 2 for other in instructions):
+            codes.append(
+                f"MALFORMED_INPUT:GARBLED_TRANSCRIPT_NEAR_INSTRUCTION(line={number})"
             )
     return codes, {"speaker_fields": recovered}
 
