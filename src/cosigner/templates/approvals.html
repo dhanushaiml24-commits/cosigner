@@ -1,76 +1,21 @@
 {% extends "base.html" %}
 {% block title %}Approvals{% endblock %}
-{% block topbar_title %}Approvals{% endblock %}
-{% block topbar_breadcrumb %}Owner approval management{% endblock %}
 {% block content %}
-
-<div class="page-header reveal">
-  <h1>Owner approvals</h1>
-  <p class="page-desc">Every payment requires a one-time, hash-bound, expiring owner approval. Tokens are printed once and never stored.</p>
-</div>
-
-<div class="glass-card full-width reveal">
-  <div class="card-header">
-    <div class="card-title">
-      <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
-      Approval Records
-    </div>
-    <span class="badge badge-neutral">{{ status.approvals|length }} records</span>
-  </div>
-  <div class="card-body" style="padding:0;">
-    {% if status.approvals %}
-    <table class="data-table">
-      <thead><tr><th>Approval</th><th>Bill</th><th>State</th><th>Expires</th></tr></thead>
-      <tbody>
-        {% for row in status.approvals %}
-        <tr>
-          <td class="mono">{{ row.id }}</td>
-          <td class="mono">{{ row.bill_id }}</td>
-          <td>
-            {% set astate = row.state|upper %}
-            <span class="badge badge-{{ 'good' if astate in ('APPROVED', 'CONSUMED') else 'warn' if astate == 'PENDING' else 'bad' }}">
-              <span class="badge-dot"></span>
-              {{ row.state }}
-            </span>
-          </td>
-          <td style="color: var(--text-tertiary); font-size: 12px;">{{ row.expires_at }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <div class="empty-state">
-      <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
-      <h3>No approvals yet</h3>
-      <p>Run prepare-payments to create approval-gated payment drafts.</p>
-    </div>
-    {% endif %}
-  </div>
-</div>
-
-<div class="glass-card reveal" style="margin-top: 20px;">
-  <div class="card-header">
-    <div class="card-title">
-      <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      Approve with token
-    </div>
-  </div>
-  <div class="card-body">
-    <form method="post" action="/approve">
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Payment id</label>
-          <input class="form-input" name="payment_id" required placeholder="Enter payment ID">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Owner token</label>
-          <input class="form-input" name="token" type="password" required autocomplete="off" placeholder="One-time approval token">
-        </div>
-        <button type="submit" class="btn btn-primary">Approve with token</button>
-      </div>
-    </form>
-  </div>
-</div>
-
+<h1>Owner approvals</h1>
+<section class="card wide">
+  <table>
+    <thead><tr><th>Approval</th><th>Bill</th><th>State</th><th>Expires</th></tr></thead>
+    <tbody>
+      {% for row in status.approvals %}
+      <tr><td class="value">{{ row.id }}</td><td class="value">{{ row.bill_id }}</td><td>{{ row.state }}</td><td class="muted">{{ row.expires_at }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" action="/approve">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div><label>Payment id</label><input name="payment_id" required></div>
+    <div><label>Owner token</label><input name="token" type="password" required autocomplete="off"></div>
+    <button type="submit">Approve with token</button>
+  </form>
+</section>
 {% endblock %}

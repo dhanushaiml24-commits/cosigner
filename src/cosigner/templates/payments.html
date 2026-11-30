@@ -1,92 +1,26 @@
 {% extends "base.html" %}
 {% block title %}Payments{% endblock %}
-{% block topbar_title %}Payments{% endblock %}
-{% block topbar_breadcrumb %}Local sandbox payment operations{% endblock %}
 {% block content %}
-
-<div class="page-header reveal">
-  <h1>Local sandbox payments</h1>
-  <p class="page-desc">Automated drafts only · mode {{ mode }} · no external network or real money.</p>
-</div>
-
-<div class="glass-card full-width reveal">
-  <div class="card-header">
-    <div class="card-title">
-      <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-      Payment Records
-    </div>
-    <span class="badge badge-neutral">{{ status.payments|length }} records</span>
-  </div>
-  <div class="card-body" style="padding:0;">
-    {% if status.payments %}
-    <table class="data-table">
-      <thead><tr><th>Payment</th><th>Idempotency key</th><th>State</th><th>Amount</th><th>Destination from ledger</th></tr></thead>
-      <tbody>
-        {% for row in status.payments %}
-        <tr>
-          <td class="mono">{{ row.id }}</td>
-          <td class="mono">{{ row.idempotency_key }}</td>
-          <td>
-            {% set pstate = row.state|upper %}
-            <span class="badge badge-{{ 'good' if pstate == 'SETTLED' else 'warn' if pstate in ('PENDING', 'SENDING', 'CREATED') else 'bad' if pstate in ('FAILED', 'CANCELLED') else 'info' }}">
-              <span class="badge-dot"></span>
-              {{ row.state }}
-            </span>
-          </td>
-          <td class="mono">{{ row.amount }} {{ row.currency }}</td>
-          <td class="mono">{{ row.destination_account }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <div class="empty-state">
-      <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-      <h3>No payments yet</h3>
-      <p>Payment drafts will appear after running prepare-payments.</p>
-    </div>
-    {% endif %}
-  </div>
-</div>
-
-<div class="content-grid" style="margin-top: 20px;">
-  <div class="glass-card reveal">
-    <div class="card-header">
-      <div class="card-title">
-        <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
-        Settle in sandbox
-      </div>
-    </div>
-    <div class="card-body">
-      <form method="post" action="/pay">
-        <input type="hidden" name="csrf" value="{{ csrf }}">
-        <div class="form-group">
-          <label class="form-label">Payment id</label>
-          <input class="form-input" name="payment_id" required placeholder="Enter payment ID">
-        </div>
-        <button type="submit" class="btn btn-primary">Settle in sandbox</button>
-      </form>
-    </div>
-  </div>
-
-  <div class="glass-card reveal">
-    <div class="card-header">
-      <div class="card-title">
-        <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
-        Reconcile by key
-      </div>
-    </div>
-    <div class="card-body">
-      <form method="post" action="/reconcile">
-        <input type="hidden" name="csrf" value="{{ csrf }}">
-        <div class="form-group">
-          <label class="form-label">Payment id</label>
-          <input class="form-input" name="payment_id" required placeholder="Enter payment ID">
-        </div>
-        <button type="submit" class="btn btn-secondary">Reconcile by key</button>
-      </form>
-    </div>
-  </div>
-</div>
-
+<h1>Local sandbox payments</h1>
+<section class="card wide">
+  <p class="muted">Automated drafts only · mode {{ mode }} · no external network or real money.</p>
+  <table>
+    <thead><tr><th>Payment</th><th>Idempotency key</th><th>State</th><th>Amount</th><th>Destination from ledger</th></tr></thead>
+    <tbody>
+      {% for row in status.payments %}
+      <tr><td class="value">{{ row.id }}</td><td class="value">{{ row.idempotency_key }}</td><td>{{ row.state }}</td><td class="value">{{ row.amount }} {{ row.currency }}</td><td class="value">{{ row.destination_account }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" action="/pay">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div><label>Payment id</label><input name="payment_id" required></div>
+    <button type="submit">Settle in sandbox</button>
+  </form>
+  <form method="post" action="/reconcile">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div><label>Payment id</label><input name="payment_id" required></div>
+    <button class="secondary" type="submit">Reconcile by key</button>
+  </form>
+</section>
 {% endblock %}

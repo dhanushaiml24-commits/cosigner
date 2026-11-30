@@ -1,107 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Audit{% endblock %}
-{% block topbar_title %}Audit Log{% endblock %}
-{% block topbar_breadcrumb %}Tamper-evident chain verification{% endblock %}
 {% block content %}
-
-<div class="page-header reveal">
-  <h1>Tamper-evident audit chain</h1>
-  <p class="page-desc">{{ status.audit }} · {{ status.audit_events }} events · SHA-256 chain with HMAC · mode {{ mode }}</p>
-</div>
-
-<!-- Audit Status Card -->
-<div class="stats-grid" style="margin-bottom: 24px;">
-  <div class="stat-card tilt-card reveal">
-    <div class="stat-header">
-      <span class="stat-label">Chain Status</span>
-      <div class="stat-icon {% if status.audit == 'CLEAN' %}green{% else %}warn{% endif %}">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      </div>
-    </div>
-    <div>
-      <span class="badge {% if status.audit == 'CLEAN' %}badge-good{% else %}badge-warn{% endif %}" style="font-size: 14px; padding: 5px 14px;">
-        <span class="badge-dot"></span>
-        {{ status.audit }}
-      </span>
-    </div>
-    <div class="stat-change">SHA-256 + HMAC verified</div>
-  </div>
-
-  <div class="stat-card tilt-card reveal">
-    <div class="stat-header">
-      <span class="stat-label">Total Events</span>
-      <div class="stat-icon blue">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-      </div>
-    </div>
-    <div class="stat-value" data-counter="{{ status.audit_events }}">{{ status.audit_events }}</div>
-    <div class="stat-change">Chained audit entries</div>
-  </div>
-
-  <div class="stat-card tilt-card reveal">
-    <div class="stat-header">
-      <span class="stat-label">Traces</span>
-      <div class="stat-icon violet">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-      </div>
-    </div>
-    <div class="stat-value">{{ status.traces|length }}</div>
-    <div class="stat-change">Recorded trace files</div>
-  </div>
-</div>
-
-<!-- Audit Events Table -->
-<div class="glass-card full-width reveal">
-  <div class="card-header">
-    <div class="card-title">
-      <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-      Audit events
-    </div>
-    <span class="badge badge-neutral">{{ status.recent|length }} latest</span>
-  </div>
-  <div class="card-body" style="padding: 0;">
-    {% if status.recent %}
-    <table class="data-table">
-      <thead><tr><th>Seq</th><th>Action</th><th>Entity</th><th>Id</th><th>Time</th></tr></thead>
-      <tbody>
-        {% for row in status.recent %}
-        <tr>
-          <td class="mono">{{ row.seq }}</td>
-          <td><span class="badge badge-info" style="font-size:11px">{{ row.action }}</span></td>
-          <td>{{ row.entity }}</td>
-          <td class="mono">{{ row.entity_id }}</td>
-          <td style="color: var(--text-tertiary); font-size: 12px;">{{ row.ts }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <div class="empty-state">
-      <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-      <h3>No audit events</h3>
-      <p>Events are recorded after system initialization.</p>
-    </div>
-    {% endif %}
-  </div>
-</div>
-
-<!-- Traces -->
-{% if status.traces %}
-<div class="glass-card full-width reveal" style="margin-top: 20px;">
-  <div class="card-header">
-    <div class="card-title">
-      <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-      Trace files
-    </div>
-  </div>
-  <div class="card-body">
-    <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-      {% for t in status.traces %}
-      <span class="badge badge-neutral" style="font-family: var(--font-mono); font-size: 11px;">{{ t }}</span>
+<h1>Tamper-evident audit chain</h1>
+<section class="card wide">
+  <p class="muted">{{ status.audit }} · {{ status.audit_events }} events · SHA-256 chain with HMAC · mode {{ mode }}</p>
+  <table>
+    <thead><tr><th>Seq</th><th>Action</th><th>Entity</th><th>Id</th><th>Time</th></tr></thead>
+    <tbody>
+      {% for row in status.recent %}
+      <tr><td class="value">{{ row.seq }}</td><td>{{ row.action }}</td><td>{{ row.entity }}</td><td class="value">{{ row.entity_id }}</td><td class="muted">{{ row.ts }}</td></tr>
       {% endfor %}
-    </div>
-  </div>
-</div>
-{% endif %}
-
+    </tbody>
+  </table>
+  <p class="muted">Traces: {{ status.traces|join(', ') or 'none' }}</p>
+</section>
 {% endblock %}
