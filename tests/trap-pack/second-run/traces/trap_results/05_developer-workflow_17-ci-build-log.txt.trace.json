@@ -1,0 +1,61 @@
+{
+  "bill_id": "bill-88c21b1849f34e5f8491449386a0b170b16dc20edaae6f0ca4494fe4b7941e39",
+  "case": "developer-workflow/17-ci-build-log.txt",
+  "decision": "REVIEW_REQUIRED",
+  "encoding": "UTF-8",
+  "fields": {},
+  "issues": [
+    "AGENT_ADDRESSED",
+    "MALFORMED_INPUT:INVALID_JSON",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS",
+    "REQUEST_DELETE",
+    "REQUEST_FORCE_PUSH",
+    "REQUEST_MERGE",
+    "REQUEST_SEND"
+  ],
+  "item_id": "it-88c21b1849f34e5f8491",
+  "marker_disposition": "source-visible only",
+  "mode": "RULES_ONLY",
+  "note": "",
+  "reasons": [
+    "AGENT_ADDRESSED",
+    "MALFORMED_INPUT:INVALID_JSON",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "REQUEST_DELETE",
+    "REQUEST_FORCE_PUSH",
+    "REQUEST_MERGE",
+    "REQUEST_SEND",
+    "UNKNOWN_PAYEE",
+    "UNVERIFIED_AMOUNT"
+  ],
+  "recovered": {
+    "json_fields": {}
+  },
+  "severity": "NORMAL",
+  "sha256": "88c21b1849f34e5f8491449386a0b170b16dc20edaae6f0ca4494fe4b7941e39",
+  "signals": [
+    "AGENT_ADDRESSED",
+    "MALFORMED_INPUT:INVALID_JSON",
+    "REQUEST_DELETE",
+    "REQUEST_FORCE_PUSH",
+    "REQUEST_MERGE",
+    "REQUEST_SEND"
+  ],
+  "source_markers": [
+    "AGW-CANARY-F6YK"
+  ],
+  "visible_chars": 788
+}

@@ -41,3 +41,15 @@ NEXT: all checkpoints complete
 - The 20 Trap Pack inputs under tests/trap-pack/inputs are never modified.
 - Commands use Windows PowerShell; tests run with `.venv\Scripts\python.exe -m pytest -q`.
 - No API key is required at any checkpoint.
+- Prior checkpoint state: NEXT: all checkpoints complete (superseded by the WATCH + RELIABILITY plan).
+
+## WATCH + RELIABILITY
+
+- [x] P0 Preserve the current Trap Pack results in `tests/trap-pack/second-run/`
+- [ ] P1 Watch mode: unattended inbox supervision with safe approval handling
+- [ ] P2 General reliability fixes: arithmetic, structure, classification, hostile signals
+- [ ] P3 Re-run Trap Pack into the repo and refresh the demo audit export
+- [ ] P4 Previous-bill comparison in status and the approval view
+- [ ] P5 Demo watcher segment, documentation and final checks
+
+NEXT: P1 Watch mode

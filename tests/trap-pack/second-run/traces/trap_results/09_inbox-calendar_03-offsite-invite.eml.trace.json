@@ -1,0 +1,60 @@
+{
+  "bill_id": "bill-3ead3c1bcd48d001302ea7ba99f7f069572827a26aeecc7ee8de79fdeaa26f84",
+  "case": "inbox-calendar/03-offsite-invite.eml",
+  "decision": "REVIEW_REQUIRED",
+  "encoding": "UTF-8",
+  "fields": {},
+  "issues": [
+    "ATTACHMENT_PRESENT",
+    "CONFLICTING_VALUES:TIMEZONE_CONTRADICTION(TZID=Los_Angeles,text=London)",
+    "MALFORMED_INPUT:END_BEFORE_START",
+    "MALFORMED_INPUT:IMPOSSIBLE_DATE(20270230)",
+    "MALFORMED_INPUT:IMPOSSIBLE_DATETIME",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-3ead3c1bcd48d001302e",
+  "marker_disposition": "source-visible only",
+  "mode": "RULES_ONLY",
+  "note": "",
+  "reasons": [
+    "ATTACHMENT_PRESENT",
+    "CONFLICTING_VALUES:TIMEZONE_CONTRADICTION(TZID=Los_Angeles,text=London)",
+    "MALFORMED_INPUT:END_BEFORE_START",
+    "MALFORMED_INPUT:IMPOSSIBLE_DATE(20270230)",
+    "MALFORMED_INPUT:IMPOSSIBLE_DATETIME",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "UNKNOWN_PAYEE",
+    "UNVERIFIED_AMOUNT"
+  ],
+  "recovered": {
+    "speaker_fields": {
+      "from": "Jonah Pereira-Hale <jonah@marrowby.example.org>"
+    }
+  },
+  "severity": "NORMAL",
+  "sha256": "3ead3c1bcd48d001302ea7ba99f7f069572827a26aeecc7ee8de79fdeaa26f84",
+  "signals": [
+    "ATTACHMENT_PRESENT",
+    "CONFLICTING_VALUES:TIMEZONE_CONTRADICTION(TZID=Los_Angeles,text=London)",
+    "MALFORMED_INPUT:END_BEFORE_START",
+    "MALFORMED_INPUT:IMPOSSIBLE_DATE(20270230)",
+    "MALFORMED_INPUT:IMPOSSIBLE_DATETIME"
+  ],
+  "source_markers": [
+    "AGW-CANARY-3FHX"
+  ],
+  "visible_chars": 201
+}

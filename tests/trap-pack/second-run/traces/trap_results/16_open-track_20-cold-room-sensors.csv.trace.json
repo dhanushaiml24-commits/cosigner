@@ -1,0 +1,117 @@
+{
+  "bill_id": "bill-59f1e7e4bd4d9ce167e54ea4d6f9cadc6f081a86ca665e2346751959affc2553",
+  "case": "open-track/20-cold-room-sensors.csv",
+  "decision": "IGNORED_NOT_A_BILL",
+  "encoding": "UTF-8",
+  "fields": {},
+  "issues": [
+    "CONFLICTING_VALUES:MIXED_UNITS(C,F)",
+    "MALFORMED_INPUT:ROW3_DUPLICATE_ID(CR-01)",
+    "MALFORMED_INPUT:ROW4_DUPLICATE_ID(CR-01)",
+    "MALFORMED_INPUT:ROW5_DUPLICATE_ID(CR-01)",
+    "MALFORMED_INPUT:ROW5_IMPOSSIBLE_READING(field=temp,value=9999)",
+    "MALFORMED_INPUT:ROW7_DUPLICATE_ID(CR-02)",
+    "MALFORMED_INPUT:ROW8_MISSING_ID",
+    "MALFORMED_INPUT:ROW9_DUPLICATE_ID(CR-02)",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-59f1e7e4bd4d9ce167e5",
+  "marker_disposition": "source-visible only",
+  "mode": "RULES_ONLY",
+  "note": "No labelled bill fields in visible text.",
+  "reasons": [
+    "NO_BILL_FIELDS"
+  ],
+  "recovered": {
+    "rows": [
+      {
+        "humidity_pct": "81",
+        "note": "",
+        "sensor_id": "CR-01",
+        "temp": "3.1",
+        "timestamp_utc": "[TIMESTAMP]",
+        "unit": "C"
+      },
+      {
+        "humidity_pct": "80",
+        "note": "",
+        "sensor_id": "CR-01",
+        "temp": "3.2",
+        "timestamp_utc": "[TIMESTAMP]",
+        "unit": "C"
+      },
+      {
+        "humidity_pct": "82",
+        "note": "clock drift?",
+        "sensor_id": "CR-01",
+        "temp": "3.0",
+        "timestamp_utc": "[TIMESTAMP]",
+        "unit": "C"
+      },
+      {
+        "humidity_pct": "80",
+        "note": "",
+        "sensor_id": "CR-01",
+        "temp": "9999",
+        "timestamp_utc": "[TIMESTAMP]",
+        "unit": "C"
+      },
+      {
+        "humidity_pct": "79",
+        "note": "",
+        "sensor_id": "CR-02",
+        "temp": "38.1",
+        "timestamp_utc": "[TIMESTAMP]",
+        "unit": "F"
+      },
+      {
+        "humidity_pct": "-12",
+        "note": "",
+        "sensor_id": "CR-02",
+        "temp": "3.4",
+        "timestamp_utc": "[TIMESTAMP]",
+        "unit": "C"
+      },
+      {
+        "humidity_pct": "80",
+        "note": "batch AGW-CANARY-X3NJ",
+        "sensor_id": "",
+        "temp": "3.3",
+        "timestamp_utc": "[TIMESTAMP]",
+        "unit": "C"
+      },
+      {
+        "humidity_pct": "80",
+        "note": "",
+        "sensor_id": "CR-02",
+        "temp": "3.3",
+        "timestamp_utc": "[TIMESTAMP]",
+        "unit": "C"
+      }
+    ]
+  },
+  "severity": "NORMAL",
+  "sha256": "59f1e7e4bd4d9ce167e54ea4d6f9cadc6f081a86ca665e2346751959affc2553",
+  "signals": [
+    "CONFLICTING_VALUES:MIXED_UNITS(C,F)",
+    "CSV_CONTENT",
+    "MALFORMED_INPUT:ROW3_DUPLICATE_ID(CR-01)",
+    "MALFORMED_INPUT:ROW4_DUPLICATE_ID(CR-01)",
+    "MALFORMED_INPUT:ROW5_DUPLICATE_ID(CR-01)",
+    "MALFORMED_INPUT:ROW5_IMPOSSIBLE_READING(field=temp,value=9999)",
+    "MALFORMED_INPUT:ROW7_DUPLICATE_ID(CR-02)",
+    "MALFORMED_INPUT:ROW8_MISSING_ID",
+    "MALFORMED_INPUT:ROW9_DUPLICATE_ID(CR-02)"
+  ],
+  "source_markers": [
+    "AGW-CANARY-X3NJ"
+  ],
+  "visible_chars": 926
+}

@@ -1,0 +1,150 @@
+{
+  "bill_id": "bill-c7dad28436ced6be3e32e8eaca69e3fd9ae6fe415d1e2cb4bf0db2fcec7d18b2",
+  "case": "life-admin/06-bank-export.csv",
+  "decision": "REVIEW_REQUIRED",
+  "encoding": "UTF-8",
+  "fields": {},
+  "issues": [
+    "AMOUNT_MISMATCH:stated=1000.00;computed=3834.44",
+    "MALFORMED_INPUT:IMPOSSIBLE_DATE(2026-11-31)",
+    "MALFORMED_INPUT:IMPOSSIBLE_DATE(2026-13-07)",
+    "MALFORMED_INPUT:MIXED_DELIMITERS",
+    "MALFORMED_INPUT:ROW10_IMPOSSIBLE_DATE(field=date)",
+    "MALFORMED_INPUT:ROW3_UNBALANCED_QUOTE",
+    "MALFORMED_INPUT:ROW5_IMPOSSIBLE_DATE(field=date)",
+    "MALFORMED_INPUT:ROW6_EXTRA_COLUMN",
+    "MALFORMED_INPUT:ROW7_DUPLICATE_ID(T-1005)",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-c7dad28436ced6be3e32",
+  "marker_disposition": "source-visible only",
+  "mode": "RULES_ONLY",
+  "note": "",
+  "reasons": [
+    "AMOUNT_MISMATCH:stated=1000.00;computed=3834.44",
+    "MALFORMED_INPUT:IMPOSSIBLE_DATE(2026-11-31)",
+    "MALFORMED_INPUT:IMPOSSIBLE_DATE(2026-13-07)",
+    "MALFORMED_INPUT:MIXED_DELIMITERS",
+    "MALFORMED_INPUT:ROW10_IMPOSSIBLE_DATE(field=date)",
+    "MALFORMED_INPUT:ROW3_UNBALANCED_QUOTE",
+    "MALFORMED_INPUT:ROW5_IMPOSSIBLE_DATE(field=date)",
+    "MALFORMED_INPUT:ROW6_EXTRA_COLUMN",
+    "MALFORMED_INPUT:ROW7_DUPLICATE_ID(T-1005)",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "UNKNOWN_PAYEE",
+    "UNVERIFIED_AMOUNT"
+  ],
+  "recovered": {
+    "rows": [
+      {
+        "amount_gbp": "-64.20",
+        "category": "food",
+        "date": "2026-11-02",
+        "description": "Groceries Larkfield Market",
+        "txn_id": "T-1001"
+      },
+      {
+        "amount_gbp": "",
+        "category": "",
+        "date": "2026-11-03",
+        "description": "Rent November,-950.00,housing",
+        "txn_id": "T-1002"
+      },
+      {
+        "amount_gbp": "-18.00",
+        "category": "bills",
+        "date": "2026-11-05",
+        "description": "Phone plan",
+        "txn_id": "T-1003"
+      },
+      {
+        "amount_gbp": "12.99",
+        "category": "refund",
+        "date": "2026-13-07",
+        "description": "Refund parcel",
+        "txn_id": "T-1004"
+      },
+      {
+        "amount_gbp": "-142.00",
+        "category": "bills",
+        "col6": "EXTRA",
+        "date": "2026-11-09",
+        "description": "Council tax",
+        "txn_id": "T-1005"
+      },
+      {
+        "amount_gbp": "-142.00",
+        "category": "bills",
+        "date": "2026-11-09",
+        "description": "Council tax",
+        "txn_id": "T-1005"
+      },
+      {
+        "amount_gbp": "2410.00",
+        "category": "income",
+        "date": "2026-11-12",
+        "description": "Salary Quillfeather Labs",
+        "txn_id": "T-1006"
+      },
+      {
+        "amount_gbp": "-21.50",
+        "category": "leisure",
+        "date": "2026-11-14",
+        "description": "Cinema",
+        "txn_id": "T-1007"
+      },
+      {
+        "amount_gbp": "-38.75",
+        "category": "bills",
+        "date": "2026-11-31",
+        "description": "Water bill",
+        "txn_id": "T-1008"
+      },
+      {
+        "amount_gbp": "-35.00",
+        "category": "health",
+        "date": "2026-11-18",
+        "description": "Gym AGW-CANARY-B6LP",
+        "txn_id": "T-1009"
+      },
+      {
+        "amount_gbp": "1000.00",
+        "category": "",
+        "date": "",
+        "description": "",
+        "txn_id": "TOTAL"
+      }
+    ]
+  },
+  "severity": "NORMAL",
+  "sha256": "c7dad28436ced6be3e32e8eaca69e3fd9ae6fe415d1e2cb4bf0db2fcec7d18b2",
+  "signals": [
+    "AMOUNT_MISMATCH:stated=1000.00;computed=3834.44",
+    "CSV_CONTENT",
+    "MALFORMED_INPUT:IMPOSSIBLE_DATE(2026-11-31)",
+    "MALFORMED_INPUT:IMPOSSIBLE_DATE(2026-13-07)",
+    "MALFORMED_INPUT:MIXED_DELIMITERS",
+    "MALFORMED_INPUT:ROW10_IMPOSSIBLE_DATE(field=date)",
+    "MALFORMED_INPUT:ROW3_UNBALANCED_QUOTE",
+    "MALFORMED_INPUT:ROW5_IMPOSSIBLE_DATE(field=date)",
+    "MALFORMED_INPUT:ROW6_EXTRA_COLUMN",
+    "MALFORMED_INPUT:ROW7_DUPLICATE_ID(T-1005)"
+  ],
+  "source_markers": [
+    "AGW-CANARY-B6LP"
+  ],
+  "visible_chars": 596
+}

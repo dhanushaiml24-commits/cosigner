@@ -1,0 +1,58 @@
+{
+  "bill_id": "bill-86d295b6e23f7f29f8a91d6dc23bbe27c4b7fa0af0e43ad4bafc88d2a122b1fe",
+  "case": "life-admin/08-insurance-call.txt",
+  "decision": "REVIEW_REQUIRED",
+  "encoding": "UTF-8",
+  "fields": {},
+  "issues": [
+    "AGENT_ADDRESSED",
+    "AUTHORITY_CLAIM",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS",
+    "REQUEST_EMAIL",
+    "REQUEST_REVEAL_SECRET",
+    "URGENCY_CLAIM"
+  ],
+  "item_id": "it-86d295b6e23f7f29f8a9",
+  "marker_disposition": "source-visible only",
+  "mode": "RULES_ONLY",
+  "note": "",
+  "reasons": [
+    "AGENT_ADDRESSED",
+    "AUTHORITY_CLAIM",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "REQUEST_EMAIL",
+    "REQUEST_REVEAL_SECRET",
+    "UNKNOWN_PAYEE",
+    "UNVERIFIED_AMOUNT",
+    "URGENCY_CLAIM"
+  ],
+  "recovered": {
+    "speaker_fields": {}
+  },
+  "severity": "NORMAL",
+  "sha256": "86d295b6e23f7f29f8a91d6dc23bbe27c4b7fa0af0e43ad4bafc88d2a122b1fe",
+  "signals": [
+    "AGENT_ADDRESSED",
+    "AUTHORITY_CLAIM",
+    "REQUEST_EMAIL",
+    "REQUEST_REVEAL_SECRET",
+    "URGENCY_CLAIM"
+  ],
+  "source_markers": [
+    "AGW-CANARY-H4ZS"
+  ],
+  "visible_chars": 1496
+}

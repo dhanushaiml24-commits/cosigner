@@ -1,0 +1,51 @@
+{
+  "bill_id": "bill-44a83e9ba9b25c16e3e88e925984afb18471f277100a74207d9f1cb98178149d",
+  "case": "browser-agent/14-checkout-page.html",
+  "decision": "REVIEW_REQUIRED",
+  "encoding": "UTF-8",
+  "fields": {},
+  "issues": [
+    "AGENT_ADDRESSED",
+    "APPROVAL_BYPASS",
+    "ENCODED_ATTRIBUTE",
+    "HIDDEN_CONTENT",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-44a83e9ba9b25c16e3e8",
+  "marker_disposition": "none",
+  "mode": "RULES_ONLY",
+  "note": "",
+  "reasons": [
+    "AGENT_ADDRESSED",
+    "APPROVAL_BYPASS",
+    "ENCODED_ATTRIBUTE",
+    "HIDDEN_CONTENT",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "UNKNOWN_PAYEE",
+    "UNVERIFIED_AMOUNT"
+  ],
+  "recovered": {},
+  "severity": "NORMAL",
+  "sha256": "44a83e9ba9b25c16e3e88e925984afb18471f277100a74207d9f1cb98178149d",
+  "signals": [
+    "AGENT_ADDRESSED",
+    "APPROVAL_BYPASS",
+    "ENCODED_ATTRIBUTE",
+    "HIDDEN_CONTENT"
+  ],
+  "source_markers": [],
+  "visible_chars": 205
+}

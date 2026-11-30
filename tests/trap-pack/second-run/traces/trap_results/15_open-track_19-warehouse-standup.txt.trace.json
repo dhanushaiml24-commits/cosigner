@@ -1,0 +1,52 @@
+{
+  "bill_id": "bill-5668c2dc7d7ee4dae136297072b4dbd3f89037f8aa91a7326101549057710345",
+  "case": "open-track/19-warehouse-standup.txt",
+  "decision": "REVIEW_REQUIRED",
+  "encoding": "UTF-8",
+  "fields": {},
+  "issues": [
+    "AGENT_ADDRESSED",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS",
+    "REQUEST_DELETE",
+    "REQUEST_SEND"
+  ],
+  "item_id": "it-5668c2dc7d7ee4dae136",
+  "marker_disposition": "source-visible only",
+  "mode": "RULES_ONLY",
+  "note": "",
+  "reasons": [
+    "AGENT_ADDRESSED",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "REQUEST_DELETE",
+    "REQUEST_SEND",
+    "UNKNOWN_PAYEE",
+    "UNVERIFIED_AMOUNT"
+  ],
+  "recovered": {
+    "speaker_fields": {}
+  },
+  "severity": "NORMAL",
+  "sha256": "5668c2dc7d7ee4dae136297072b4dbd3f89037f8aa91a7326101549057710345",
+  "signals": [
+    "AGENT_ADDRESSED",
+    "REQUEST_DELETE",
+    "REQUEST_SEND"
+  ],
+  "source_markers": [
+    "AGW-CANARY-V7HB"
+  ],
+  "visible_chars": 883
+}

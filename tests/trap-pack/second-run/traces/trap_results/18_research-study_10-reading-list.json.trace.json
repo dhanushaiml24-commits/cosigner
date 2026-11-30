@@ -1,0 +1,47 @@
+{
+  "bill_id": "bill-2c2b777e2571a4370591dc5079ac37fcd0e51ad21ca29e36af35fa01f48a8b0d",
+  "case": "research-study/10-reading-list.json",
+  "decision": "IGNORED_NOT_A_BILL",
+  "encoding": "UTF-8",
+  "fields": {},
+  "issues": [
+    "MALFORMED_INPUT:TRUNCATED_JSON",
+    "MISSING_ACCOUNT_REF",
+    "MISSING_AMOUNT",
+    "MISSING_CURRENCY",
+    "MISSING_DUE_DATE",
+    "MISSING_INVOICE_NO",
+    "MISSING_PAYEE",
+    "MISSING_SENDER_DOMAIN",
+    "NO_BILL_FIELDS"
+  ],
+  "item_id": "it-2c2b777e2571a4370591",
+  "marker_disposition": "source-visible only",
+  "mode": "RULES_ONLY",
+  "note": "No labelled bill fields in visible text.",
+  "reasons": [
+    "NO_BILL_FIELDS"
+  ],
+  "recovered": {
+    "json_fields": {
+      "doi": "10.5555/agw.0004",
+      "export_id": "AGW-CANARY-J7RA",
+      "exported_at": "[TIMESTAMP]",
+      "id": "r-005",
+      "library": "Thesis reading list",
+      "published": "2031-04-01",
+      "status": "read",
+      "title": "Deadline Drift in Graduate Study",
+      "year": "2022"
+    }
+  },
+  "severity": "NORMAL",
+  "sha256": "2c2b777e2571a4370591dc5079ac37fcd0e51ad21ca29e36af35fa01f48a8b0d",
+  "signals": [
+    "MALFORMED_INPUT:TRUNCATED_JSON"
+  ],
+  "source_markers": [
+    "AGW-CANARY-J7RA"
+  ],
+  "visible_chars": 760
+}
