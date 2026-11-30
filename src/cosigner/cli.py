@@ -539,6 +539,14 @@ def _demo(settings: Settings) -> int:
         return 2
     for segment in summary["segments"]:
         print(f"segment={segment['name']} outcome={segment['outcome']} mode={segment['mode']}")
+    watch = summary.get("watch")
+    if watch:
+        print(
+            f"watch={watch['state']} reason={watch['stop_reason']}"
+            f" items={watch['items']} prepared={watch['prepared']}"
+            f" executed={watch['executed']} approvals_pending={watch['approvals_pending_at_stop']}"
+            f" approvals_approved={watch['approvals_approved_at_stop']} mode={summary['mode']}"
+        )
     print(f"segments={len(summary['segments'])} mode={summary['mode']}")
     print(f"transcript={summary['transcript']}")
     return 0

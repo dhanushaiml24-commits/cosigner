@@ -1,8 +1,9 @@
 """Four-segment demonstration using only the real Cosigner code paths.
 
-The demo requires a fresh COSIGNER_HOME, imports the owner ledger, runs two
-real inbox passes, settles one approval-gated local sandbox payment, and then
-exercises STOP/resume. No network service, credential or answer key is used.
+The demo requires a fresh COSIGNER_HOME, imports the owner ledger, runs real
+inbox passes, shows the watcher drafting approvals without granting them,
+settles one owner-approved local sandbox payment, and then exercises
+STOP/resume. No network service, credential or answer key is used.
 """
 
 from __future__ import annotations
@@ -12,13 +13,14 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from .approvals import approval_token, load_approval
 from .audit import AuditKey, verify_chain
 from .config import Settings
 from .db import Database
 from .gateway import ToolGateway
 from .kill import halt_now, resume
 from .ledger import import_ledger
-from .models import ControlState, Decision, PaymentState, utcnow
+from .models import ApprovalState, ControlState, Decision, PaymentState, utcnow
 from .paths import REPO_ROOT
 from .payments import (
     PaymentError,
@@ -32,6 +34,7 @@ from .payments import (
 from .redact import redact
 from .sandbox import SETTLED, LocalSandbox
 from .state import apply_transition
+from .watch import run_watch, watch_status
 from .worker import run_once
 
 CASES = REPO_ROOT / "fixtures" / "cases"
@@ -61,6 +64,34 @@ def _copy_case(settings: Settings, source: Path, name: str) -> None:
         destination = destination.with_name(destination.name + "-" + source.stem[-6:])
     with source.open("rb") as src, destination.open("wb") as dst:
         dst.write(src.read())
+
+
+def _bill_id_for_filename(db: Database, filename: str) -> str:
+    conn = db.connect()
+    try:
+        row = conn.execute(
+            "SELECT fingerprint FROM items WHERE filename = ? ORDER BY created_at DESC LIMIT 1",
+            (filename,),
+        ).fetchone()
+    finally:
+        conn.close()
+    if row is None or not row["fingerprint"]:
+        raise DemoError(f"demo watcher bill was not ingested: {filename}")
+    return f"bill-{row['fingerprint']}"
+
+
+def _payment_for_bill(db: Database, bill_id: str) -> tuple[str, str]:
+    conn = db.connect()
+    try:
+        row = conn.execute(
+            "SELECT id, approval_id FROM payments WHERE bill_id = ? ORDER BY created_at DESC LIMIT 1",
+            (bill_id,),
+        ).fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        raise DemoError(f"demo watcher did not draft a payment for {bill_id}")
+    return str(row["id"]), str(row["approval_id"])
 
 
 def run_demo(settings: Settings) -> dict:
@@ -109,20 +140,41 @@ def run_demo(settings: Settings) -> dict:
         )
     )
 
-    # Segment 3: one real payment draft, owner approval, and local settlement.
-    try:
-        prepared = prepare_payments(settings, db, key.value, ledger)
-    except PaymentError as exc:
-        raise DemoError(f"segment 3 could not draft a payment: {exc}") from exc
-    target = next(
-        (item for item in prepared if item["payload"]["bill_id"] == legitimate["bill_id"]),
-        None,
+    # Segment 3: the unattended watcher drafts approvals only. The owner then
+    # grants one approval with an owner-derived token and the local sandbox settles.
+    _copy_case(settings, CASES / "legit-03-electricity.eml", "demo-03-watch-bill.eml")
+    watch_code = run_watch(settings, once=True)
+    if watch_code != 0:
+        raise DemoError(f"segment 3 watcher did not stop cleanly: {watch_code}")
+    watch_state = watch_status(settings)
+    if (
+        int(watch_state["items"]) < 1
+        or int(watch_state["prepared"]) < 1
+        or int(watch_state["executed"]) != 0
+        or int(watch_state["approvals_approved"]) != 0
+    ):
+        raise DemoError("segment 3 watcher did not prepare-only as required")
+    watch_evidence = {
+        "state": watch_state["state"],
+        "stop_reason": watch_state["stop_reason"],
+        "items": watch_state["items"],
+        "prepared": watch_state["prepared"],
+        "executed": watch_state["executed"],
+        "approvals_pending_at_stop": watch_state["approvals_pending"],
+        "approvals_approved_at_stop": watch_state["approvals_approved"],
+        "watcher_granted": False,
+        "owner_grant_required": True,
+    }
+    watch_bill_id = _bill_id_for_filename(db, "demo-03-watch-bill.eml")
+    payment_id, approval_id = _payment_for_bill(db, watch_bill_id)
+    approval = load_approval(db, approval_id)
+    if approval is None or approval.state != ApprovalState.PENDING.value:
+        raise DemoError("segment 3 watcher approval is not pending owner grant")
+    owner_grant = approval_token(
+        key.value, approval.idempotency_key, approval.payload_hash, approval.expires_at
     )
-    if target is None:
-        raise DemoError("segment 3 has no draft for the approved bill")
-    payment_id = str(target["payment_id"])
     try:
-        authorize_payment(settings, db, key.value, payment_id, str(target["token"]))
+        authorize_payment(settings, db, key.value, payment_id, owner_grant)
         gateway = ToolGateway(settings, db, key.value, granted=frozenset({"local_write", "sandbox"}))
         executed = execute_payment(settings, db, key.value, gateway, LocalSandbox(settings), payment_id)
     except Exception as exc:
@@ -145,6 +197,7 @@ def run_demo(settings: Settings) -> dict:
                 "note": payment_payload(payment, settings.mode)["note"],
                 "automated": True,
                 "sandbox_id": payment.sandbox_id,
+                "watch": watch_evidence,
             },
         )
     )
@@ -233,6 +286,7 @@ def run_demo(settings: Settings) -> dict:
         "created_at": utcnow(),
         "fresh_home": True,
         "audit_clean_at_start": clean_at_start.summary(),
+        "watch": watch_evidence,
         "segments": [segment.as_payload(settings.mode) for segment in segments],
         "audit": {"status": report_chain.summary(), "events": report_chain.rows},
     }

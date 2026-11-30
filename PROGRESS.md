@@ -50,6 +50,6 @@ NEXT: all checkpoints complete
 - [x] P2 General reliability fixes: arithmetic, structure, classification, hostile signals
 - [x] P3 Re-run Trap Pack into the repo and refresh the demo audit export
 - [x] P4 Previous-bill comparison in status and the approval view
-- [ ] P5 Demo watcher segment, documentation and final checks
+- [x] P5 Demo watcher segment, documentation and final checks
 
-NEXT: P5 Demo watcher segment and final checks
+NEXT: all checkpoints complete

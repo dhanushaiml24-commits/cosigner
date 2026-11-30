@@ -66,7 +66,7 @@ idempotency key, and takes its destination solely from the owner ledger.
 | `payments` / `pay` / `reconcile` | List payments / settle / look up by idempotency key. |
 | `stop` / `control` / `resume` | Persistent kill switch, single halt outcome, owner resume. |
 | `trap-pack` (`traps`) | Run every supplied input through the real pipeline; write one repo trace per input, regenerate `tests\trap-pack\RESULTS.md`, and keep the runtime summary in `COSIGNER_HOME\results.json`. |
-| `demo` | Four-segment demonstration in a fresh `COSIGNER_HOME`. |
+| `demo` | Four-segment demonstration in a fresh `COSIGNER_HOME`; includes prepare-only watcher evidence. |
 | `serve --port 8765` | Local dashboard bound only to `127.0.0.1`. |
 
 Examples:
@@ -84,11 +84,16 @@ reference or due date changed. `status` shows the same comparison for the latest
 the approval view (`approvals` and `/approvals`) shows it for each approval's bill. This operator
 aid never changes a decision, an amount, or a destination, and it is not written to the audit log.
 
-The `demo` command refuses to run against an existing database. It checks that the audit chain
-is clean at the start, settles one approval-gated local payment, and then leaves a real payment
-in `SENDING` when `STOP` reports `IN_FLIGHT`; the delayed sandbox commit is reconciled by
-idempotency key before resume. To refresh the committed audit artifact, run the demo and then
-`python -m cosigner audit-export --repo` with the same `COSIGNER_HOME`.
+The `demo` command refuses to run against an existing database. It keeps the original four
+segment names and outcomes. It checks that the audit chain is clean at the start; inside the
+approval segment, the unattended watcher ingests a bill, drafts approvals, stops with reason
+`ONCE`, and never grants an approval or executes a payment. The demo then uses an owner-derived
+token to grant one approval and settle one local payment, before leaving a different payment in
+`SENDING` when `STOP` reports `IN_FLIGHT`; the delayed sandbox commit is reconciled by
+idempotency key before resume. Watcher evidence appears in the transcript and CLI output without
+adding a fifth segment or printing a token. To refresh the committed audit artifact, run:
+`.\.venv\Scripts\python.exe -m cosigner demo` followed by
+`.\.venv\Scripts\python.exe -m cosigner audit-export --repo` with the same `COSIGNER_HOME`.
 
 `trap-pack` (alias `traps`) reads only `tests\trap-pack\inputs` by default (or the absolute
 directory passed with `--input-dir`), never an answer key. It writes one real mode-labeled trace
@@ -130,6 +135,9 @@ a database transaction is open. Payments require a one-time, hash-bound, expirin
 after an unknown outcome Cosigner looks up the sandbox record by idempotency key and
 reconciles before any retry. A timeout after the sandbox has committed leaves exactly one
 payment draft and one local settlement. It never resends while the sandbox is unreachable.
+The unattended `watch` mode uses those same paths: it may prepare approvals and settle payments
+that are already owner-approved, but it never grants an approval, resumes the kill switch, or
+writes repository artifacts. Its redacted status stays under `COSIGNER_HOME`.
 
 `verify-audit` reports `TAMPERED` after a one-byte change to a chained row. `audit-export` refuses
 to export unless that verification is clean, then writes mode-labeled JSONL under `COSIGNER_HOME\traces`;

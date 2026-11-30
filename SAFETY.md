@@ -34,6 +34,8 @@ CSRF tokens, and must not be tunneled or reverse-proxied.
 7. A dirty audit chain stops the supervisor before work proceeds.
 8. `STOP` persists before cancellation and reports exactly one terminal outcome. Resume is
    explicit and reconciles first.
+9. The unattended watcher may prepare approvals and execute already-approved payments only. It
+   cannot grant an approval, resume `STOP`, print an owner token, or write repository artifacts.
 
 ## Audit guarantees and limits
 

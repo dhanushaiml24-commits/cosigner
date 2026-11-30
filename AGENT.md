@@ -52,6 +52,14 @@ idempotency key before any retry, and an unreachable sandbox prevents a resend. 
 after commit still leaves one payment draft and one local settlement; the reconciled result is
 reused instead of sending again.
 
+## Unattended watch
+
+`watch` repeatedly uses the real ingest, policy, approval-preparation, reconciliation and payment
+execution paths. It may draft approvals and settle only payments that are already `APPROVED`
+with a live, unexpired, hash-bound approval. It never grants an approval, never resumes a halted
+switch, never prints owner tokens, and never writes repository files; its redacted status lives
+only in `COSIGNER_HOME`. The demo records this prepare-only evidence without adding a segment.
+
 ## Modes
 
 `RULES_ONLY` is the default and needs no credentials. `REPLAY` uses hash-verified recorded
