@@ -29,6 +29,14 @@
   </section>
 
   <section class="card">
+    <h2>Watch</h2>
+    <p><span class="badge {% if status.watch.state == 'RUNNING' %}good{% else %}warn{% endif %}" id="live-watch">{{ status.watch.state }}</span></p>
+    <p class="muted">Stage: {{ status.watch.stage }} · Item: {{ status.watch.current_item }}</p>
+    <p class="muted">Heartbeat: {{ status.watch.last_heartbeat or '-' }} · Cycles: {{ status.watch.cycles }}</p>
+    <p class="muted">Pending approvals: {{ status.watch.approvals_pending }} · Approved: {{ status.watch.approvals_approved }}</p>
+  </section>
+
+  <section class="card">
     <h2>Counts</h2>
     <table><tbody>
       {% for name, value in status.counts.items() %}

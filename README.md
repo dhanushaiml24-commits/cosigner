@@ -60,8 +60,9 @@ idempotency key, and takes its destination solely from the owner ledger.
 | `audit-export` | Export the verified chain as JSONL in `COSIGNER_HOME\traces`; use `--repo` for the committed `traces\audit.jsonl`. |
 | `ledger import <csv>` / `ledger show` | Owner-controlled ledger; re-import upserts by `payee_id`. |
 | `run` | One real ingest → extract → validate → policy pass. |
+| `watch [--interval 3] [--max-idle-cycles N] [--once]` | Unattended inbox supervision; drafts approvals and settles only already-approved payments in the sandbox. |
 | `prepare-payments` | Draft approval-gated local sandbox payments. |
-| `approvals` / `approve` | List approvals / grant with owner token. |
+| `approvals` / `approval-token` / `approve` | List approvals / re-show an existing owner token / grant with the owner token. |
 | `payments` / `pay` / `reconcile` | List payments / settle / look up by idempotency key. |
 | `stop` / `control` / `resume` | Persistent kill switch, single halt outcome, owner resume. |
 | `trap-pack` (`traps`) | Run every supplied input through the real pipeline; write one repo trace per input, regenerate `tests\trap-pack\RESULTS.md`, and keep the runtime summary in `COSIGNER_HOME\results.json`. |
@@ -71,6 +72,7 @@ idempotency key, and takes its destination solely from the owner ledger.
 Examples:
 
 ```powershell
+.\.venv\Scripts\python.exe -m cosigner watch --once
 .\.venv\Scripts\python.exe -m cosigner trap-pack
 .\.venv\Scripts\python.exe -m cosigner demo
 .\.venv\Scripts\python.exe -m cosigner serve --port 8765

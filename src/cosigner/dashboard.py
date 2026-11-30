@@ -31,6 +31,7 @@ from .kill import HaltError, halt_now, resume
 from .payments import PaymentError, authorize_payment, execute_payment, reconcile_payment
 from .redact import redact
 from .sandbox import LocalSandbox
+from .watch import watch_status
 
 TEMPLATES = Path(__file__).resolve().parent / "templates"
 SESSION_COOKIE = "cosigner_session"
@@ -143,6 +144,7 @@ def create_app(settings: Settings) -> FastAPI:
                     "traces": [],
                     "harness": None,
                     "demo": None,
+                    "watch": watch_status(settings),
                 }
             )
         report = verify_chain(settings.db_path, settings.key_path)
@@ -191,6 +193,7 @@ def create_app(settings: Settings) -> FastAPI:
                 "traces": sorted(path.name for path in settings.traces.glob("*.trace.json")),
                 "harness": harness,
                 "demo": demo,
+                "watch": watch_status(settings),
             }
         )
 

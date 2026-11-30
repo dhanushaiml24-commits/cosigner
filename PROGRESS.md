@@ -46,10 +46,10 @@ NEXT: all checkpoints complete
 ## WATCH + RELIABILITY
 
 - [x] P0 Preserve the current Trap Pack results in `tests/trap-pack/second-run/`
-- [ ] P1 Watch mode: unattended inbox supervision with safe approval handling
+- [x] P1 Watch mode: unattended inbox supervision with safe approval handling
 - [ ] P2 General reliability fixes: arithmetic, structure, classification, hostile signals
 - [ ] P3 Re-run Trap Pack into the repo and refresh the demo audit export
 - [ ] P4 Previous-bill comparison in status and the approval view
 - [ ] P5 Demo watcher segment, documentation and final checks
 
-NEXT: P1 Watch mode
+NEXT: P2 Reliability fixes

@@ -35,8 +35,18 @@ def build_parser() -> argparse.ArgumentParser:
     ledger_sub.add_argument("action", choices=("import", "show"))
     ledger_sub.add_argument("path", nargs="?", help="CSV file for 'ledger import'")
     sub.add_parser("run", help="process the inbox once through the real pipeline")
+    watch_sub = sub.add_parser(
+        "watch", help="watch the inbox unattended with approval-gated payments"
+    )
+    watch_sub.add_argument("--interval", type=float, default=3.0)
+    watch_sub.add_argument("--max-idle-cycles", type=int)
+    watch_sub.add_argument("--once", action="store_true")
     sub.add_parser("prepare-payments", help="draft approval-gated local sandbox payments")
     sub.add_parser("approvals", help="list owner approvals and their state")
+    token_sub = sub.add_parser(
+        "approval-token", help="show the existing owner token for a pending or approved payment"
+    )
+    token_sub.add_argument("payment_id")
     approve_sub = sub.add_parser("approve", help="grant an approval with the owner token")
     approve_sub.add_argument("payment_id")
     approve_sub.add_argument("token")
@@ -102,6 +112,17 @@ def _status(settings: Settings) -> int:
     print(f"audit={report.summary()}")
     for name, value in counts.items():
         print(f"{name}={value}")
+    from .watch import watch_status
+
+    status = watch_status(settings)
+    print(f"approvals_pending={status['approvals_pending']}")
+    print(f"approvals_approved={status['approvals_approved']}")
+    if status["state"] != "NOT_RUNNING":
+        print(f"watch={status['state']}")
+        print(f"watch_heartbeat={status['last_heartbeat'] or '-'}")
+        print(f"watch_stage={status['stage'] or '-'}")
+        print(f"watch_item={status['current_item'] or '-'}")
+        print(f"watch_cycles={status['cycles']}")
     return 0
 
 
@@ -202,6 +223,27 @@ def _run(settings: Settings) -> int:
     return 0
 
 
+def _watch(settings: Settings, args: argparse.Namespace) -> int:
+    from .watch import run_watch
+
+    if args.interval <= 0:
+        print("error=BAD_INTERVAL")
+        return 2
+    if args.max_idle_cycles is not None and args.max_idle_cycles < 1:
+        print("error=BAD_IDLE_LIMIT")
+        return 2
+    try:
+        return run_watch(
+            settings,
+            interval=args.interval,
+            max_idle_cycles=args.max_idle_cycles,
+            once=args.once,
+        )
+    except ValueError as exc:
+        print(f"error={type(exc).__name__}: {redact_text(str(exc))}")
+        return 2
+
+
 def _guard_ready(settings: Settings):
     from .audit import AuditKey, verify_chain
     from .db import Database
@@ -245,6 +287,27 @@ def _approvals(settings: Settings) -> int:
         conn.close()
     for row in rows:
         print(f"approval={row[0]} bill={row[1]} state={row[2]} expires={row[3]}")
+    return 0
+
+
+def _approval_token(settings: Settings, args: argparse.Namespace) -> int:
+    from .approvals import approval_token, is_expired, load_approval
+    from .payments import load_payment
+
+    ready = _guard_ready(settings)
+    if ready[0] is None:
+        return 2
+    db, key = ready
+    record = load_payment(db, args.payment_id)
+    if record is None:
+        print("error=PAYMENT_NOT_FOUND")
+        return 2
+    approval = load_approval(db, record.approval_id)
+    if approval is None or is_expired(approval):
+        print("error=APPROVAL_NOT_AVAILABLE")
+        return 2
+    token = approval_token(key, approval.idempotency_key, approval.payload_hash, approval.expires_at)
+    print(f"payment={args.payment_id} approval={approval.id} token={token} mode={settings.mode}")
     return 0
 
 
@@ -476,10 +539,14 @@ def dispatch(args: argparse.Namespace, settings: Settings) -> int:
         return _ledger(settings, args)
     if args.command == "run":
         return _run(settings)
+    if args.command == "watch":
+        return _watch(settings, args)
     if args.command == "prepare-payments":
         return _prepare_payments(settings)
     if args.command == "approvals":
         return _approvals(settings)
+    if args.command == "approval-token":
+        return _approval_token(settings, args)
     if args.command == "approve":
         return _approve(settings, args)
     if args.command == "payments":
