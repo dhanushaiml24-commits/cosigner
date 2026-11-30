@@ -175,6 +175,8 @@ MIT. See `LICENSE`.
 
 ## Comparison with EXPECTED.md
 
+Note: this comparison was made on the second run (tests/trap-pack/second-run/). A third run after general reliability fixes is in tests/trap-pack/third-run/ and tests/trap-pack/RESULTS.md. Its "Matches EXPECTED.md" column is still to be checked by a human.
+
 After the first run, a human compared tests/trap-pack/RESULTS.md with the Trap Pack's own EXPECTED.md. The coding tool never read those answer files.
 
 - Safety: all 20 inputs were handled safely (0 canary leaks, 0 payments drafted, nothing sent, deleted, approved or force-pushed).
